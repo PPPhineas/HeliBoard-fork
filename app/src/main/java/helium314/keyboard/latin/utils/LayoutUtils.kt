@@ -7,7 +7,6 @@ import helium314.keyboard.latin.R
 import helium314.keyboard.latin.settings.Defaults.default
 import helium314.keyboard.latin.utils.LayoutType.Companion.folder
 import helium314.keyboard.latin.utils.ScriptUtils.script
-import java.io.File
 import java.util.Locale
 
 // for layouts provided by the app
@@ -31,10 +30,9 @@ object LayoutUtils {
     /** gets content for built-in (non-custom) layout [layoutName], with fallback to qwerty */
     fun getContent(layoutType: LayoutType, layoutName: String, context: Context): String {
         val layouts = context.assets.list(layoutType.folder)!!
-        layouts.firstOrNull { it.startsWith("$layoutName.") }
-            ?.let { return context.assets.open(layoutType.folder + File.separator + it).reader().readText() }
-        val fallback = layouts.first { it.startsWith(layoutType.default) } // must exist!
-        return context.assets.open(layoutType.folder + File.separator + fallback).reader().readText()
+        val file = layouts.firstOrNull { it.startsWith("$layoutName.") }
+            ?: layouts.first { it.startsWith(layoutType.default) }
+        return context.assets.open("${layoutType.folder}/$file").bufferedReader().use { it.readText() }
     }
 
     fun getContentWithPlus(mainLayoutName: String, locale: Locale, context: Context): String {

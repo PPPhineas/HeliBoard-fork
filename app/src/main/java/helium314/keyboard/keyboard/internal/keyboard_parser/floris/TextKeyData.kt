@@ -95,8 +95,10 @@ sealed interface KeyData : AbstractKeyData {
         private fun getCommaPopupKeys(params: KeyboardParams): List<String> = buildList {
             if (!params.mId.element.isNumberLayout)
                 add("!icon/emoji_normal_key|!code/key_emoji")
-            if (!params.mId.deviceLocked)
+            if (!params.mId.deviceLocked) {
+                add("!icon/clipboard_normal_key|!code/key_clipboard")
                 add("!icon/settings_key|!code/key_settings")
+            }
             // Email and URL layouts replace the comma key with @ or /.
             if (shouldShowTldPopups(params)) add(",")
         }

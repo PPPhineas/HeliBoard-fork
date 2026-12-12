@@ -43,4 +43,5 @@
     <string name="clipboard_toggle_pin">固定或取消固定</string>
     <string name="clipboard_delete_selected">删除所选</string>
     <string name="clipboard_selected">已选 %1$d 项</string>
+    <string name="clipboard_paste_screenshot">粘贴截屏</string>
 </resources>

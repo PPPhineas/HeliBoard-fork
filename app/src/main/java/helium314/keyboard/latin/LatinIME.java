@@ -1012,6 +1012,7 @@ public class LatinIME extends InputMethodService implements
             // Space state must be updated before calling updateShiftState
             switcher.requestUpdatingShiftState(getCurrentAutoCapsState(), getCurrentRecapitalizeState());
         }
+        mClipboardHistoryManager.startScreenshotSuggestions(editorInfo);
         // Set neutral suggestions and show the toolbar if the "Auto show toolbar" setting is enabled.
         if (!mHandler.hasPendingResumeSuggestions()) {
             mHandler.cancelUpdateSuggestionStrip();
@@ -1068,6 +1069,7 @@ public class LatinIME extends InputMethodService implements
     }
 
     void onFinishInputViewInternal(final boolean finishingInput) {
+        mClipboardHistoryManager.stopScreenshotSuggestions();
         super.onFinishInputView(finishingInput);
         Log.i(TAG, "onFinishInputView");
         cleanupInternalStateForFinishInput();
@@ -1660,6 +1662,12 @@ public class LatinIME extends InputMethodService implements
                 mKeyboardSwitcher.getCurrentKeyboardScript(),
                 mHandler);
         updateStateAfterInputTransaction(completeInputTransaction);
+    }
+
+    void refreshClipboardPasteSuggestion() {
+        if (!mPinyin.getActive() && hasSuggestionStripView() && mSuggestionStripView.canRefreshClipboardSuggestion()) {
+            setNeutralSuggestionStrip();
+        }
     }
 
     /**

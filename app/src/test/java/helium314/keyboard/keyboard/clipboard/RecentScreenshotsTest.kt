@@ -16,6 +16,22 @@ import kotlin.test.assertEquals
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class RecentScreenshotsTest {
+    @Test fun screenshotSuggestionRequiresAMatchingImageTypeAndANonPasswordField() {
+        val editor = android.view.inputmethod.EditorInfo().apply { inputType = android.text.InputType.TYPE_CLASS_TEXT }
+        fun accept(vararg mime: String) = androidx.core.view.inputmethod.EditorInfoCompat.setContentMimeTypes(editor, arrayOf(*mime))
+        accept()
+        assertEquals(false, acceptsScreenshot(editor, "image/png"))
+        accept("text/plain", "image/jpeg")
+        assertEquals(false, acceptsScreenshot(editor, "image/png"))
+        accept("image/*")
+        assertEquals(true, acceptsScreenshot(editor, "image/png"))
+        accept("*/*")
+        assertEquals(false, acceptsScreenshot(editor, "application/pdf"))
+        assertEquals(true, acceptsScreenshot(editor, "image/png"))
+        editor.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        assertEquals(false, acceptsScreenshot(editor, "image/png"))
+    }
+
     @Test fun recentMixesScreenshotsAndTextByTimeBeforeTips() {
         val uri = DocumentsContract.buildDocumentUri("test.documents", "screenshots/shot.png")
         val photo = ClipboardRow.Photo(Screenshot(uri, "shot.png", "image/png", 20), false)

@@ -43,4 +43,5 @@
     <string name="clipboard_toggle_pin">Toggle pin</string>
     <string name="clipboard_delete_selected">Delete selected</string>
     <string name="clipboard_selected">%1$d selected</string>
+    <string name="clipboard_paste_screenshot">Paste screenshot</string>
 </resources>

@@ -292,7 +292,7 @@ class ClipboardHistoryView @JvmOverloads constructor(context: Context, attrs: At
 
     companion object {
         private const val PINNED_PHOTOS = "clipboard_pinned_screenshots"
-        private const val HIDDEN_PHOTOS = "clipboard_hidden_screenshots"
+        internal const val HIDDEN_PHOTOS = "clipboard_hidden_screenshots"
         internal const val SCREENSHOTS_CLEARED_AT = "clipboard_screenshots_cleared_at"
     }
 }

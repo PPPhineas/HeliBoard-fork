@@ -56,7 +56,7 @@ class ParserTest {
         LocaleKeyboardInfos.addLocaleKeyTextsToParams(latinIME, params, LocaleKeyboardInfos.POPUP_KEYS_NORMAL)
     }
 
-    @Test fun commaPopupOffersEmojiAndSettings() {
+    @Test fun commaPopupOffersEmojiClipboardAndSettings() {
         val key = LayoutParser.parseJsonString("""[[{"label":"comma"}]]""").single().single()
         for ((locale, label) in listOf(Locale.US to ",", Locale.SIMPLIFIED_CHINESE to "，")) {
             val layout = KeyboardLayoutSet.Params().apply {
@@ -68,7 +68,7 @@ class ParserTest {
             LocaleKeyboardInfos.addLocaleKeyTextsToParams(latinIME, params, LocaleKeyboardInfos.POPUP_KEYS_NORMAL)
             val comma = key.compute(params)!!.toKeyParams(params)
             assertEquals(label, comma.mLabel)
-            assertEquals(listOf(KeyCode.EMOJI, KeyCode.SETTINGS), comma.mPopupKeys?.map { it.mCode }, label)
+            assertEquals(listOf(KeyCode.EMOJI, KeyCode.CLIPBOARD, KeyCode.SETTINGS), comma.mPopupKeys?.map { it.mCode }, label)
         }
     }
 
