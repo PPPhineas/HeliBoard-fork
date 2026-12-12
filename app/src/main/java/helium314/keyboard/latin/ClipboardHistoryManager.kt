@@ -6,6 +6,7 @@ import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.res.ColorStateList
 import android.os.Build
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -216,6 +217,13 @@ class ClipboardHistoryManager(
             val imageType = shot?.let { ClipDescription(it.name, arrayOf(it.mime)) } ?: description ?: return null
             if (screenshot != null) binding.clipboardPreview.setImageBitmap(screenshot.second)
             else if (!binding.clipboardPreview.loadClipboardImage(uri)) return null
+
+            val colors = latinIME.mSettings.current.mColors
+            binding.clipboardPasteSuggestion.backgroundTintList = ColorStateList.valueOf(colors.get(ColorType.KEY_BACKGROUND))
+            binding.clipboardPreview.backgroundTintList = ColorStateList.valueOf(colors.get(ColorType.STRIP_BACKGROUND))
+            binding.clipboardImageLabel.setText(if (shot != null) R.string.clipboard_screenshot_label else R.string.clipboard_image_label)
+            binding.clipboardImageLabel.setTextColor(colors.get(ColorType.KEY_TEXT))
+            KeyboardTypeface.applyToTextView(binding.clipboardImageLabel)
 
             fun dismiss() {
                 if (shot != null) screenshots.dismiss(shot) else dontShowCurrentSuggestion = true

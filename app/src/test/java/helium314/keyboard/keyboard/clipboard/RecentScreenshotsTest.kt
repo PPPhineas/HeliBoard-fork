@@ -25,27 +25,27 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class RecentScreenshotsTest {
-    @Test fun compactSuggestionFitsPortraitLandscapeAndLongScreenshots() {
+    @Test fun screenshotPillHasACircularPreviewAndWrapsItsLabel() {
         val context = RuntimeEnvironment.getApplication()
         val strip = LinearLayout(context)
         val binding = ClipboardImageSuggestionBinding.inflate(LayoutInflater.from(context), strip, true)
+        binding.clipboardImageLabel.setText(R.string.clipboard_screenshot_label)
         val preview = binding.clipboardPreview
         for ((width, height) in listOf(240 to 480, 480 to 240, 240 to 1440)) {
             preview.setImageBitmap(Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888))
-            for (barHeight in listOf(44, 22)) {
-                strip.measure(MeasureSpec.makeMeasureSpec(320.dpToPx(context.resources), MeasureSpec.EXACTLY),
-                    MeasureSpec.makeMeasureSpec(barHeight.dpToPx(context.resources), MeasureSpec.EXACTLY))
-                strip.layout(0, 0, strip.measuredWidth, strip.measuredHeight)
-                val rendered = RectF(preview.drawable.bounds)
-                preview.imageMatrix.mapRect(rendered)
-                assertTrue(rendered.width() > 0 && rendered.height() > 0)
-                assertEquals(width.toFloat() / height, rendered.width() / rendered.height(), 0.01f)
-                assertTrue(rendered.left >= -0.01f && rendered.right <= preview.width + 0.01f)
-                assertTrue(rendered.top >= -0.01f && rendered.bottom <= preview.height + 0.01f)
-                assertTrue(preview.width <= 40.dpToPx(context.resources))
-                assertTrue(preview.height <= minOf(barHeight, 28).dpToPx(context.resources))
-                assertEquals(48.dpToPx(context.resources), binding.root.width)
-            }
+            strip.measure(MeasureSpec.makeMeasureSpec(320.dpToPx(context.resources), MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(44.dpToPx(context.resources), MeasureSpec.EXACTLY))
+            strip.layout(0, 0, strip.measuredWidth, strip.measuredHeight)
+            val rendered = RectF(preview.drawable.bounds)
+            preview.imageMatrix.mapRect(rendered)
+            assertEquals(width.toFloat() / height, rendered.width() / rendered.height(), 0.01f)
+            assertTrue(rendered.width() >= preview.width && rendered.height() >= preview.height)
+            assertTrue(preview.clipToOutline)
+            assertEquals(26.dpToPx(context.resources), preview.width)
+            assertEquals(preview.width, preview.height)
+            assertTrue(binding.clipboardPasteSuggestion.height in 34.dpToPx(context.resources)..strip.height)
+            assertTrue(binding.clipboardImageLabel.width > 0)
+            assertTrue(binding.root.width < strip.width / 2)
         }
     }
 

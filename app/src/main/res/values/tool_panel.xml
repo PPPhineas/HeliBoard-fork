@@ -45,4 +45,6 @@
     <string name="clipboard_selected">%1$d selected</string>
     <string name="clipboard_paste_screenshot">Paste screenshot</string>
     <string name="clipboard_paste_image">Paste image</string>
+    <string name="clipboard_screenshot_label">Screenshot</string>
+    <string name="clipboard_image_label">Image</string>
 </resources>

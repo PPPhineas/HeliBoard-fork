@@ -45,4 +45,6 @@
     <string name="clipboard_selected">已选 %1$d 项</string>
     <string name="clipboard_paste_screenshot">粘贴截屏</string>
     <string name="clipboard_paste_image">粘贴图片</string>
+    <string name="clipboard_screenshot_label">屏幕截图</string>
+    <string name="clipboard_image_label">图片</string>
 </resources>

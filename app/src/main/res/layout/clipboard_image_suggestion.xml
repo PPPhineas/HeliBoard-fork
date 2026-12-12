@@ -1,22 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/clipboard_paste_suggestion"
-    android:layout_width="48dp"
+    android:id="@+id/clipboard_image_suggestion"
+    android:layout_width="wrap_content"
     android:layout_height="match_parent"
-    android:background="?android:attr/selectableItemBackground"
     android:clickable="true"
     android:focusable="true"
     android:soundEffectsEnabled="false">
 
-    <ImageView
-        android:id="@+id/clipboard_preview"
+    <LinearLayout
+        android:id="@+id/clipboard_paste_suggestion"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:adjustViewBounds="true"
-        android:maxWidth="40dp"
-        android:maxHeight="28dp"
-        android:importantForAccessibility="no"
-        android:scaleType="fitCenter" />
+        android:minHeight="34dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="3dp"
+        android:paddingEnd="12dp"
+        android:background="@drawable/clipboard_image_pill"
+        android:clipToOutline="true"
+        android:foreground="?android:attr/selectableItemBackground"
+        android:duplicateParentState="true"
+        android:importantForAccessibility="noHideDescendants">
+
+        <ImageView
+            android:id="@+id/clipboard_preview"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:background="@drawable/clipboard_image_pill"
+            android:clipToOutline="true"
+            android:scaleType="centerCrop" />
+
+        <TextView
+            android:id="@+id/clipboard_image_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:letterSpacing="0.02"
+            android:textSize="16sp" />
+    </LinearLayout>
 </FrameLayout>

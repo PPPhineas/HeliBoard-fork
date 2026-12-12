@@ -423,6 +423,16 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         dismissMoreSuggestionsPanel()
     }
 
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        val chip = suggestionsStrip.getChildAt(0) ?: return
+        if (chip.id != R.id.clipboard_image_suggestion) return
+        // The menu and pinned tools can take up different amounts of space on each side.
+        val stripLeft = (suggestionsStrip.parent as View).left + suggestionsStrip.left
+        val target = (width - chip.width) / 2f - stripLeft
+        chip.translationX = target.coerceIn(0f, (suggestionsStrip.width - chip.width).coerceAtLeast(0).toFloat()) - chip.left
+    }
+
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         // Called by the framework when the size is known. Show the important notice if applicable.
         // This may be overridden by showing suggestions later, if applicable.
