@@ -20,7 +20,6 @@ import helium314.keyboard.keyboard.internal.KeyboardParams
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode.checkAndConvertCode
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyLabel.convertFlorisLabel
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyLabel.rtlLabel
-import helium314.keyboard.latin.RichInputMethodManager
 import helium314.keyboard.latin.common.Constants
 import helium314.keyboard.latin.common.LocaleUtils.constructLocale
 import helium314.keyboard.latin.common.StringUtils
@@ -93,26 +92,13 @@ sealed interface KeyData : AbstractKeyData {
          */
         const val GROUP_KANA: Int = 97
 
-        // todo: emoji and language switch popups should actually disappear depending on current layout (including functional keys)
-        //  keys could be replaced with toolbar keys, but parsing needs to be adjusted (should happen anyway...)
-        private fun getCommaPopupKeys(params: KeyboardParams): List<String> {
-            val keys = mutableListOf<String>()
+        private fun getCommaPopupKeys(params: KeyboardParams): List<String> = buildList {
+            if (!params.mId.element.isNumberLayout)
+                add("!icon/emoji_normal_key|!code/key_emoji")
             if (!params.mId.deviceLocked)
-                keys.add("!icon/clipboard_normal_key|!code/key_clipboard")
-            if (!params.mId.emojiKeyEnabled && !params.mId.element.isNumberLayout)
-                keys.add("!icon/emoji_normal_key|!code/key_emoji")
-            if (!params.mId.languageSwitchKeyEnabled && !params.mId.element.isNumberLayout && RichInputMethodManager.canSwitchLanguage())
-                keys.add("!icon/language_switch_key|!code/key_language_switch")
-            if (!params.mId.oneHandedModeEnabled && !Settings.getValues().mIsFloatingKeyboard)
-                keys.add("!icon/start_onehanded_mode_key|!code/key_toggle_onehanded")
-            if (!params.mId.deviceLocked)
-                keys.add(ToolbarKey.FLOATING.name.lowercase())
-            if (!params.mId.deviceLocked)
-                keys.add("!icon/settings_key|!code/key_settings")
-            if (shouldShowTldPopups(params)) {
-                keys.add(",")
-            }
-            return keys
+                add("!icon/settings_key|!code/key_settings")
+            // Email and URL layouts replace the comma key with @ or /.
+            if (shouldShowTldPopups(params)) add(",")
         }
 
         private fun getPunctuationPopupKeys(params: KeyboardParams): List<String> {
