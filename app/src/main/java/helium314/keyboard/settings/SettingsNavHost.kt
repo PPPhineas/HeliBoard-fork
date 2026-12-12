@@ -4,6 +4,7 @@ package helium314.keyboard.settings
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import helium314.keyboard.latin.settings.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
@@ -70,6 +71,8 @@ fun SettingsNavHost(
                 onClickAbout = { navController.navigate(SettingsDestination.About) },
                 onClickTextCorrection = { navController.navigate(SettingsDestination.TextCorrection) },
                 onClickPreferences = { navController.navigate(SettingsDestination.Preferences) },
+                onClickClipboard = { navController.navigate("clipboard_settings") },
+                onClickEmoji = { navController.navigate("emoji_settings") },
                 onClickToolbar = { navController.navigate(SettingsDestination.Toolbar) },
                 onClickGestureTyping = { navController.navigate(SettingsDestination.GestureTyping) },
                 onClickDataGathering = { navController.navigate(SettingsDestination.DataGathering) },
@@ -80,6 +83,15 @@ fun SettingsNavHost(
                 onClickDictionaries = { navController.navigate(SettingsDestination.Dictionaries) },
                 onClickBack = ::goBack,
             )
+        }
+        composable("clipboard_settings") {
+            SearchSettingsScreen(onClickBack = ::goBack, title = androidx.compose.ui.res.stringResource(helium314.keyboard.latin.R.string.settings_category_clipboard_history),
+                settings = listOf(Settings.PREF_ENABLE_CLIPBOARD_HISTORY, Settings.PREF_CLIPBOARD_HISTORY_RETENTION_TIME,
+                    Settings.PREF_CLIPBOARD_HISTORY_PINNED_FIRST, Settings.PREF_CLIPBOARD_USE_FILES, Settings.PREF_CLIPBOARD_FILES_SIZE_LIMIT))
+        }
+        composable("emoji_settings") {
+            SearchSettingsScreen(onClickBack = ::goBack, title = androidx.compose.ui.res.stringResource(helium314.keyboard.latin.R.string.panel_emoji_media),
+                settings = listOf(Settings.PREF_SHOW_EMOJI_KEY, Settings.PREF_EMOJI_FONT_SCALE, Settings.PREF_SHOW_EMOJI_DESCRIPTIONS, Settings.PREF_EMOJI_SKIN_TONE))
         }
         composable(SettingsDestination.About) {
             AboutScreen(onClickBack = ::goBack)

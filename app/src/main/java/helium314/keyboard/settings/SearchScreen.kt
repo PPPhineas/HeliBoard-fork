@@ -59,6 +59,7 @@ fun SearchSettingsScreen(
     onClickBack: () -> Unit,
     title: String,
     settings: List<Any?>,
+    grouped: Boolean = false,
     content: @Composable (ColumnScope.() -> Unit)? = null // overrides settings if not null
 ) {
     SearchScreen(
@@ -66,7 +67,28 @@ fun SearchSettingsScreen(
         title = { Text(title) },
         content = {
             if (content != null) content()
-            else {
+            else if (grouped) {
+                val sections = mutableListOf<Pair<Int?, MutableList<Any>>>()
+                settings.filterNotNull().forEach { item ->
+                    if (item is Int) sections.add(item to mutableListOf())
+                    else {
+                        if (sections.isEmpty()) sections.add(null to mutableListOf())
+                        sections.last().second.add(item)
+                    }
+                }
+                Scaffold(containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)) { padding ->
+                    Column(Modifier.verticalScroll(rememberScrollState()).padding(padding).padding(horizontal = 12.dp)) {
+                        sections.forEach { (title, keys) ->
+                            title?.let { Text(stringResource(it), modifier = Modifier.padding(12.dp),
+                                style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) }
+                            helium314.keyboard.settings.screens.SettingsCard {
+                                keys.forEach { SettingsActivity.settingsContainer[it]?.Preference() }
+                            }
+                        }
+                    }
+                }
+            } else {
                 Scaffold(
                     contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
                 ) { innerPadding ->

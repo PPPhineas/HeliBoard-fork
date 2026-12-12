@@ -33,6 +33,13 @@ object SubtypeSettings {
         else enabled + SettingsSubtype.fallbackSubtype.toAdditionalSubtype()
     }
 
+    fun pairedLanguage(current: String): InputMethodSubtype? {
+        val target = when (current) { "zh" -> "en"; "en" -> "zh"; else -> return null }
+        return getEnabledSubtypes(true).firstOrNull { it.locale().language == target }
+    }
+
+    fun hasChineseEnglishPair() = pairedLanguage("zh") != null && pairedLanguage("en") != null
+
     fun isEnabled(subtype: InputMethodSubtype?): Boolean = subtype in enabledSubtypes || subtype in getDefaultEnabledSubtypes()
 
     fun getAllAvailableSubtypes(): List<InputMethodSubtype> =
@@ -95,7 +102,13 @@ object SubtypeSettings {
     }
 
     fun getSelectedSubtype(prefs: SharedPreferences): InputMethodSubtype {
-        val selectedSubtype = prefs.getString(Settings.PREF_SELECTED_SUBTYPE, Defaults.PREF_SELECTED_SUBTYPE)!!.toSettingsSubtype()
+        val saved = prefs.getString(Settings.PREF_SELECTED_SUBTYPE, Defaults.PREF_SELECTED_SUBTYPE).orEmpty()
+        if (saved.isEmpty()) {
+            val defaults = getDefaultEnabledSubtypes()
+            if (enabledSubtypes.isEmpty()) return defaults.first()
+            return defaults.firstOrNull { it in enabledSubtypes } ?: enabledSubtypes.first()
+        }
+        val selectedSubtype = saved.toSettingsSubtype()
         if (selectedSubtype.isAdditionalSubtype(prefs) || selectedSubtype == SettingsSubtype.fallbackSubtype)
             return selectedSubtype.toAdditionalSubtype()
         // no additional subtype, must be a resource subtype
@@ -219,7 +232,9 @@ object SubtypeSettings {
     private fun getDefaultEnabledSubtypes(): List<InputMethodSubtype> {
         if (systemSubtypes.isNotEmpty()) return systemSubtypes
         val subtypes = systemLocales.mapNotNull { locale ->
-            val subtypesOfLocale = resourceSubtypesByLocale[locale]
+            val keyboardLocale = if (locale.language == "zh" && (locale.script == "Hans" || locale.country == "CN"))
+                Locale.SIMPLIFIED_CHINESE else locale
+            val subtypesOfLocale = resourceSubtypesByLocale[keyboardLocale]
             // get best match
                 ?: LocaleUtils.getBestMatch(locale, resourceSubtypesByLocale.keys) {it}?.let { resourceSubtypesByLocale[it] }
             subtypesOfLocale?.firstOrNull()
@@ -229,6 +244,9 @@ object SubtypeSettings {
             systemSubtypes.add(resourceSubtypesByLocale[Locale.US]!!.first())
         } else {
             systemSubtypes.addAll(subtypes)
+            if (subtypes.any { it.locale().language == "zh" } && subtypes.none { it.locale().language == "en" }) {
+                resourceSubtypesByLocale[Locale.US]?.firstOrNull()?.let(systemSubtypes::add)
+            }
         }
         return systemSubtypes
     }

@@ -1,6 +1,8 @@
 # HeliBoard
 HeliBoard is a privacy-conscious and customizable open-source keyboard, based on AOSP / OpenBoard.
-Does not use internet permission, and thus is 100% offline.
+This local Material 3 edition uses DeepSeek for optional voice input. Set your API key in **Preferences → DeepSeek voice input** and allow microphone access. Tap the microphone to record, then **Finish** to upload the clip and insert the transcript. Recording ends automatically at 120 seconds. **Cancel** during recording discards the clip. Ordinary key input stays on device. [DeepSeek ASR API](https://api-docs.deepseek.com/guides/asr/)
+
+The download badges below are for the upstream HeliBoard release.
 
 [<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80">](https://f-droid.org/packages/helium314.keyboard/)
 [<img src="https://user-images.githubusercontent.com/663460/26973090-f8fdc986-4d14-11e7-995a-e7c5e79ed925.png" alt="Get APK from GitHub" height="80">](https://github.com/HeliBorg/HeliBoard/releases/latest)

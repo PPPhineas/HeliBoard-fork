@@ -1,5 +1,5 @@
 HeliBoard 是基于 AOSP / OpenBoard 的注重隐私的开源键盘。
-不使用互联网权限，因此 100% 离线。
+此 Material 3 版本支持使用自己的 DeepSeek API Key 进行语音转写。普通键盘输入在本地处理。
 
 功能：
 <ul>

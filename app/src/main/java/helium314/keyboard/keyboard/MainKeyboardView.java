@@ -707,9 +707,14 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
         if (key.altCodeWhileTyping() && key.isEnabled()) {
             params.mAnimAlpha = Constants.Color.ALPHA_OPAQUE;
         }
+        if (key.getCode() == KeyCode.LANGUAGE_SWITCH
+                && ("中/英".equals(key.getLabel()) || "英/中".equals(key.getLabel()))) {
+            drawLanguageToggle(key, canvas);
+            return;
+        }
         super.onDrawKeyTopVisuals(key, canvas, paint, params);
         final int code = key.getCode();
-        if (code == Constants.CODE_SPACE) {
+        if (code == Constants.CODE_SPACE && getKeyboard().mId.getElement().isAlphabet()) {
             // If input language are explicitly selected.
             if (mLanguageOnSpacebarFormatType != LanguageOnSpacebarUtils.FORMAT_TYPE_NONE) {
                 drawLanguageOnSpacebar(key, canvas, paint);
@@ -721,6 +726,54 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
         } else if (code == KeyCode.LANGUAGE_SWITCH) {
             drawKeyPopupHint(key, canvas, paint, params);
         }
+    }
+
+    private final Paint mNumpadPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    @Override
+    protected void onDrawKeyBackground(@NonNull Key key, @NonNull Canvas canvas,
+            @NonNull android.graphics.drawable.Drawable background) {
+        final Keyboard keyboard = getKeyboard();
+        if (keyboard == null || !keyboard.mHasOperatorColumn) {
+            super.onDrawKeyBackground(key, canvas, background);
+            return;
+        }
+        final int code = key.getCode();
+        final boolean operator = code == '+' || code == '-' || code == '*' || code == '/';
+        final boolean number = Character.isDigit(code) || code == '=' || code == KeyCode.SYMBOL;
+        final Colors colors = Settings.getValues().mColors;
+        final int color = colors.get(key.isPressed() ? ColorType.ACTION_KEY_BACKGROUND
+                : number ? ColorType.KEY_BACKGROUND : ColorType.FUNCTIONAL_KEY_BACKGROUND);
+        final float w = key.getDrawWidth(), h = key.getHeight();
+        final float radius = code == KeyCode.ALPHA || key.hasActionKeyBackground()
+                ? h / 2f : getResources().getDisplayMetrics().density * 6f;
+        final float bottom = operator && code != '/' ? h + key.getVerticalGap() + 1 : h;
+        mNumpadPaint.setColor(color);
+        canvas.drawRoundRect(0, 0, w, bottom, radius, radius, mNumpadPaint);
+        if (operator) {
+            if (code != '+') canvas.drawRect(0, 0, w, radius, mNumpadPaint);
+            if (code != '/') canvas.drawRect(0, bottom - radius, w, bottom, mNumpadPaint);
+        }
+    }
+
+    private final Paint mTogglePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    private void drawLanguageToggle(Key key, Canvas canvas) {
+        final float w = key.getDrawWidth(), h = key.getHeight();
+        final boolean chinese = "中/英".equals(key.getLabel());
+        final float left = chinese ? w * .08f : w * .50f;
+        final float right = chinese ? w * .50f : w * .92f;
+        final var colors = Settings.getValues().mColors;
+        mTogglePaint.setColor(colors.get(helium314.keyboard.latin.common.ColorType.KEY_BACKGROUND));
+        canvas.drawRoundRect(left, h * .23f, right, h * .77f, h * .14f, h * .14f, mTogglePaint);
+        mTogglePaint.setTextAlign(Paint.Align.CENTER);
+        mTogglePaint.setTextSize(Math.min(h * .38f, w * .30f));
+        final float baseline = h / 2f - (mTogglePaint.ascent() + mTogglePaint.descent()) / 2f;
+        mTogglePaint.setColor(colors.get(helium314.keyboard.latin.common.ColorType.KEY_TEXT));
+        mTogglePaint.setTypeface(chinese ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        canvas.drawText("中", w * .29f, baseline, mTogglePaint);
+        mTogglePaint.setTypeface(chinese ? Typeface.DEFAULT : Typeface.DEFAULT_BOLD);
+        canvas.drawText("英", w * .71f, baseline, mTogglePaint);
     }
 
     private boolean fitsTextIntoWidth(final int width, final String text, final Paint paint) {
@@ -743,6 +796,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
     // Layout language name on spacebar.
     private String layoutLanguageOnSpacebar(final Paint paint,
             final RichInputMethodSubtype subtype, final int width) {
+        if ("zh".equals(subtype.getLocale().getLanguage())) return "拼音";
         // Choose appropriate language name to fit into the width.
 
         final List<Locale> secondaryLocales = Settings.getValues().mSecondaryLocales;

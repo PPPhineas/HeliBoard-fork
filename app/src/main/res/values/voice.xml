@@ -1,0 +1,17 @@
+<resources>
+    <string name="asr_settings">DeepSeek voice input</string>
+    <string name="asr_disclosure">The keyboard sends the recording to DeepSeek when you tap Finish or reach 120 seconds. Cancel while recording to discard it. Enter a key to save or replace it. Leave blank to keep your saved key.</string>
+    <string name="asr_remove">Remove key</string>
+    <string name="asr_missing_key">Enter your DeepSeek API key.</string>
+    <string name="asr_invalid_key">Check your DeepSeek API key in keyboard preferences.</string>
+    <string name="asr_key_error">Could not access the saved key. Unlock your device and try again.</string>
+    <string name="asr_need_mic">Allow microphone access in app settings to use dictation.</string>
+    <string name="asr_listening">Listening…</string>
+    <string name="asr_finish">Finish</string>
+    <string name="asr_processing">Transcribing…</string>
+    <string name="asr_empty">No speech recognized.</string>
+    <string name="asr_balance">Check your DeepSeek API balance.</string>
+    <string name="asr_busy">Too many requests. Try again shortly.</string>
+    <string name="asr_request_failed">Transcription failed. Check the connection and try again.</string>
+    <string name="asr_record_failed">Could not record. Check microphone access or try again.</string>
+</resources>

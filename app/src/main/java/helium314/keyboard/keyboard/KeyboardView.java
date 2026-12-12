@@ -389,10 +389,20 @@ public class KeyboardView extends View {
                 : key.getIcon(keyboard.mIconsSet, params.mAnimAlpha);
         float labelX = centerX;
         float labelBaseline = centerY;
-        final String label = key.getLabel();
+        final String rawLabel = key.getLabel();
+        final String label = this instanceof MainKeyboardView && keyboard != null
+                && keyboard.mId.getElement().isAlphabet() && rawLabel != null && rawLabel.length() == 1
+                && rawLabel.charAt(0) >= 'a' && rawLabel.charAt(0) <= 'z'
+                ? rawLabel.toUpperCase(java.util.Locale.ROOT) : rawLabel;
         if (label != null) {
-            paint.setTypeface(KeyboardTypeface.resolve(label, key.selectTypeface(params)));
-            paint.setTextSize(key.selectTextSize(params) * mFontSizeMultiplier);
+            paint.setTypeface(KeyboardTypeface.keyLabel(label, key.selectTypeface(params)));
+            final int code = key.getCode();
+            float scale = mFontSizeMultiplier;
+            if (keyboard != null && keyboard.mHasOperatorColumn) {
+                if (code == '+' || code == '-' || code == '*' || code == '/') scale *= .62f;
+                else if (code == '%') scale *= .76f;
+            }
+            paint.setTextSize(key.selectTextSize(params) * scale);
             final float labelCharHeight = TypefaceUtils.getReferenceCharHeight(paint);
             final float labelCharWidth = TypefaceUtils.getReferenceCharWidth(paint);
 
@@ -542,6 +552,8 @@ public class KeyboardView extends View {
                 : (keyHeight - iconHeight) / 2; // Align vertically center.
             int iconX = (keyWidth - iconWidth) / 2; // Align horizontally center.
             setKeyIconColor(key, icon, keyboard);
+            if (keyboard.mHasOperatorColumn && key.hasActionKeyBackground())
+                icon.setColorFilter(mColors.get(ColorType.KEY_TEXT), PorterDuff.Mode.SRC_IN);
             drawIcon(canvas, icon, iconX, iconY, iconWidth, iconHeight);
         }
 

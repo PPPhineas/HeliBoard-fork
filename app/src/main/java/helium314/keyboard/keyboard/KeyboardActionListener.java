@@ -108,6 +108,8 @@ public interface KeyboardActionListener {
      */
     boolean onCustomRequest(CustomAction request);
 
+    default void onHeldVoicePointer(int x, int y, boolean released) {}
+
     /**
      * Called when the user performs a horizontal or vertical swipe gesture
      * on the space bar.
@@ -124,7 +126,7 @@ public interface KeyboardActionListener {
     KeyboardActionListener EMPTY_LISTENER = new Adapter();
 
     enum SwipeAction { NONE, MOVE_CURSOR, SWITCH_LANGUAGE, TOGGLE_NUMPAD, HIDE_KEYBOARD, TOUCHPAD_MODE }
-    enum CustomAction { SHOW_INPUT_METHOD_PICKER, TOUCHPAD_ON, TOUCHPAD_OFF, PERFORM_HAPTIC }
+    enum CustomAction { SHOW_INPUT_METHOD_PICKER, START_HELD_VOICE, CANCEL_HELD_VOICE, TOUCHPAD_ON, TOUCHPAD_OFF, PERFORM_HAPTIC }
 
     class Adapter implements KeyboardActionListener {
         @Override

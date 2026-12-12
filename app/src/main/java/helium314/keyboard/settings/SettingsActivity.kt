@@ -116,7 +116,11 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
                             }
                         }
                     else {
-                        SettingsNavHost(onClickBack = { this.finish() })
+                        val target = intent.getStringExtra("keyboard_settings_page")?.takeIf {
+                            it in setOf(SettingsDestination.Appearance, SettingsDestination.Languages,
+                                SettingsDestination.Toolbar, SettingsDestination.Preferences)
+                        }
+                        SettingsNavHost(onClickBack = { this.finish() }, startDestination = target)
                         if (showWelcomeWizard) {
                             WelcomeWizard(close = { showWelcomeWizard = false }, finish = this::finish)
                         } else if (crashReports.isNotEmpty()) {

@@ -7,6 +7,7 @@ import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.keyboard.Key
 import helium314.keyboard.keyboard.Key.KeyParams
 import helium314.keyboard.keyboard.KeyboardElement
+import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.keyboard.internal.KeyboardParams
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyData
@@ -111,6 +112,13 @@ class KeyboardParser(private val params: KeyboardParams, private val context: Co
             params.baseKeys = baseKeys.flatMap { row -> row.map { it.toKeyParams(params) } }
 
         val allFunctionalKeys = LayoutParser.parseLayout(LayoutType.FUNCTIONAL, params, context)
+        if (params.mId.element.isAlphabet) {
+            val prefs = context.prefs()
+            allFunctionalKeys.lastOrNull()?.removeAll {
+                it.label == "comma" && !prefs.getBoolean(Settings.PREF_SHOW_COMMA_KEY, true) ||
+                    it.label == "period" && !prefs.getBoolean(Settings.PREF_SHOW_PERIOD_KEY, true)
+            }
+        }
         adjustBottomFunctionalRowAndBaseKeys(allFunctionalKeys, baseKeys)
 
         if (allFunctionalKeys.none { it.singleOrNull()?.isKeyPlaceholder() == true })

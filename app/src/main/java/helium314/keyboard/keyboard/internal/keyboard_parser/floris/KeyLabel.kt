@@ -92,17 +92,25 @@ object KeyLabel {
 
     fun keyLabelToActualLabel(label: String, params: KeyboardParams): String {
         val newLabel = when (label) {
-            SYMBOL_ALPHA -> if (params.mId.element.isAlphabet) params.mLocaleKeyboardInfos.labelSymbol else params.mLocaleKeyboardInfos.labelAlphabet
-            SYMBOL -> params.mLocaleKeyboardInfos.labelSymbol
-            ALPHA -> params.mLocaleKeyboardInfos.labelAlphabet
-            COMMA -> params.mLocaleKeyboardInfos.labelComma
+            SYMBOL_ALPHA -> if (params.mId.locale.language == "zh") {
+                if (params.mId.element.isAlphabet) "符号" else "返回"
+            } else if (params.mId.element.isAlphabet) params.mLocaleKeyboardInfos.labelSymbol else params.mLocaleKeyboardInfos.labelAlphabet
+            SYMBOL -> if (params.mId.element == KeyboardElement.NUMPAD) "!?#" else params.mLocaleKeyboardInfos.labelSymbol
+            ALPHA -> if (params.mId.element == KeyboardElement.NUMPAD && Locale.getDefault().language == "zh") "返回" else params.mLocaleKeyboardInfos.labelAlphabet
+            COMMA -> if (params.mId.locale.language == "zh" && params.mId.element.isAlphabet) "，" else params.mLocaleKeyboardInfos.labelComma
             PERIOD -> getPeriodLabel(params)
             SPACE -> getSpaceLabel(params)
             ACTION -> "${getActionKeyLabel(params)}|${getActionKeyCode(params)}"
             DELETE -> "!icon/delete_key|!code/key_delete"
-            SHIFT -> "${getShiftLabel(params)}|!code/key_shift"
+            SHIFT -> if (params.mId.element == KeyboardElement.SYMBOLS && params.mId.locale.language in setOf("zh", "en"))
+                "${if (params.mId.locale.language == "zh") "更多" else "More"}|!code/${KeyCode.SYMBOL_CATALOG}"
+            else "${getShiftLabel(params)}|!code/key_shift"
             COM -> params.mLocaleKeyboardInfos.tlds.first()
-            LANGUAGE_SWITCH -> "!icon/language_switch_key|!code/key_language_switch"
+            LANGUAGE_SWITCH -> if (params.mId.locale.language in setOf("zh", "en") &&
+                helium314.keyboard.latin.utils.SubtypeSettings.hasChineseEnglishPair()) {
+                val label = if (params.mId.locale.language == "zh") "中/英" else "英/中"
+                "$label|!code/key_language_switch"
+            } else "!icon/language_switch_key|!code/key_language_switch"
             ZWNJ -> "!icon/zwnj_key|\u200C"
             CURRENCY -> params.mLocaleKeyboardInfos.currencyKey.first
             CURRENCY1 -> params.mLocaleKeyboardInfos.currencyKey.second[0]
@@ -149,6 +157,7 @@ object KeyLabel {
     //  but it has been like this "forever" and actually seems to make sense
     private fun getPeriodLabel(params: KeyboardParams): String {
         if (params.mId.element.isNumberLayout) return "."
+        if (params.mId.locale.language == "zh" && params.mId.element.isAlphabet) return "。"
         if (params.mId.element.isAlphabet || params.mId.locale.language == "ar" || params.mId.locale.language == "fa")
             return params.mLocaleKeyboardInfos.labelPeriod
         return "."

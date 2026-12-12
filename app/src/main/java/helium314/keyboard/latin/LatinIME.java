@@ -140,8 +140,22 @@ public class LatinIME extends InputMethodService implements
     private View mInputView;
     private InsetsOutlineProvider mInsetsUpdater;
     private SuggestionStripView mSuggestionStripView;
+    private final KeyboardToolPanel mTools = new KeyboardToolPanel(this);
+
+    @Override
+    public void toggleKeyboardTools() {
+        mPinyin.finish(mInputLogic.mConnection);
+        mTools.toggle(mSuggestionStripView);
+    }
+
+    public void setToolsExpanded(boolean open) {
+        if (mSuggestionStripView != null) mSuggestionStripView.setToolsExpanded(open);
+    }
+    private final helium314.keyboard.latin.voice.VoiceDictation mDictation = new helium314.keyboard.latin.voice.VoiceDictation(this);
 
     private RichInputMethodManager mRichImm;
+    private final helium314.keyboard.latin.pinyin.PinyinInput mPinyin =
+            new helium314.keyboard.latin.pinyin.PinyinInput();
     final KeyboardSwitcher mKeyboardSwitcher;
     private final SubtypeState mSubtypeState = new SubtypeState((InputMethodSubtype subtype) -> { switchToSubtype(subtype); return Unit.INSTANCE; });
     private final StatsUtilsManager mStatsUtilsManager;
@@ -692,6 +706,7 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void onDestroy() {
+        mDictation.cancel();
         mClipboardHistoryManager.onDestroy();
         mDictionaryFacilitator.closeDictionaries();
         mSettings.onDestroy();
@@ -757,6 +772,7 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void setInputView(final View view) {
+        mTools.close();
         super.setInputView(view);
         mInputView = view;
         mInsetsUpdater = ViewOutlineProviderUtilsKt.setInsetsOutlineProvider(view);
@@ -780,6 +796,9 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void onStartInput(final EditorInfo editorInfo, final boolean restarting) {
+        mPinyin.reset();
+        mTools.close();
+        mDictation.cancel();
         mHandler.onStartInput(editorInfo, restarting);
     }
 
@@ -791,6 +810,8 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void onFinishInputView(final boolean finishingInput) {
+        mPinyin.finish(mInputLogic.mConnection);
+        mDictation.cancel();
         StatsUtils.onFinishInputView();
         mHandler.onFinishInputView(finishingInput);
         mStatsUtilsManager.onFinishInputView();
@@ -800,6 +821,8 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void onFinishInput() {
+        mPinyin.reset();
+        mDictation.cancel();
         mHandler.onFinishInput();
         BackgroundGatheringCache.saveOrClear(this);
     }
@@ -819,6 +842,7 @@ public class LatinIME extends InputMethodService implements
             return;
         }
 
+        mPinyin.finish(mInputLogic.mConnection);
         mSubtypeState.onSubtypeChanged(oldSubtype, subtype);
         StatsUtils.onSubtypeChanged(oldSubtype, subtype);
         mRichImm.onSubtypeChanged(subtype);
@@ -1013,6 +1037,8 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void onWindowHidden() {
+        mTools.close();
+        mDictation.cancel();
         super.onWindowHidden();
         Log.i(TAG, "onWindowHidden");
         final MainKeyboardView mainKeyboardView = mKeyboardSwitcher.getMainKeyboardView();
@@ -1063,6 +1089,14 @@ public class LatinIME extends InputMethodService implements
                     + ", cs=" + composingSpanStart + ", ce=" + composingSpanEnd);
         }
 
+        if (mPinyin.getActive()) {
+            if (newSelStart == newSelEnd && composingSpanEnd >= 0 && newSelEnd == composingSpanEnd) return;
+            if (newSelStart == mInputLogic.mConnection.getExpectedSelectionStart()
+                    && newSelEnd == mInputLogic.mConnection.getExpectedSelectionEnd()) return;
+            mPinyin.reset();
+            mInputLogic.mConnection.finishComposingText();
+            setNeutralSuggestionStrip();
+        }
         // This call happens whether our view is displayed or not, but if it's not then we should
         // not attempt recorrection. This is true even with a hardware keyboard connected: if the
         // view is not displayed we have no means of showing suggestions anyway, and if it is then
@@ -1314,6 +1348,7 @@ public class LatinIME extends InputMethodService implements
             return false;
         }
 
+        if (mPinyin.getActive()) return false;
         final List<InlineSuggestion> inlineSuggestions = response.getInlineSuggestions();
         if (inlineSuggestions.isEmpty()) {
             return false;
@@ -1355,6 +1390,19 @@ public class LatinIME extends InputMethodService implements
         launchSettings();
     }
 
+    public boolean startHeldVoice() {
+        if (!mSettings.getCurrent().mShowsVoiceInputKey) return false;
+        mPinyin.finish(mInputLogic.mConnection);
+        mDictation.start(mSuggestionStripView, true);
+        return true;
+    }
+
+    public void onHeldVoicePointer(int x, int y, boolean released) {
+        mDictation.onHeldPointer(x, y, released);
+    }
+
+    public void cancelHeldVoice() { mDictation.cancel(); }
+
     public boolean showInputPickerDialog() {
         if (isShowingOptionDialog()) return false;
         if (mRichImm.hasMultipleEnabledIMEsOrSubtypes(true)) {
@@ -1371,6 +1419,12 @@ public class LatinIME extends InputMethodService implements
 
     // called when language switch key is pressed (either the keyboard key, or long-press comma)
     public void switchToNextSubtype() {
+        final InputMethodSubtype pair = helium314.keyboard.latin.utils.SubtypeSettings.INSTANCE
+                .pairedLanguage(mRichImm.getCurrentSubtypeLocale().getLanguage());
+        if (pair != null) {
+            switchToSubtype(pair);
+            return;
+        }
         final boolean switchSubtype = mSettings.getCurrent().mLanguageSwitchKeyToOtherSubtypes;
         final boolean switchIme = mSettings.getCurrent().mLanguageSwitchKeyToOtherImes;
 
@@ -1405,14 +1459,49 @@ public class LatinIME extends InputMethodService implements
     // Implementation of {@link SuggestionStripView.Listener}.
     @Override
     public void onCodeInput(final int codePoint, final int x, final int y, final boolean isKeyRepeat) {
+        if (x == Constants.SUGGESTION_STRIP_COORDINATE) mTools.close();
         mKeyboardActionListener.onCodeInput(codePoint, x, y, isKeyRepeat);
     }
 
     // This method is public for testability of LatinIME, but also in the future it should
     // completely replace #onCodeInput.
     public void onEvent(@NonNull final Event event) {
+        mDictation.dismissUndo();
+        if (event.getKeyCode() == KeyCode.TRANSLATE_SELECTION) {
+            if (mSettings.getCurrent().mInputAttributes.mIsPasswordField) return;
+            final android.view.inputmethod.InputConnection connection = getCurrentInputConnection();
+            final CharSequence selected = connection == null ? null : connection.getSelectedText(0);
+            if (android.text.TextUtils.isEmpty(selected)) {
+                android.widget.Toast.makeText(this, R.string.select_to_translate, android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
+            final Intent intent = new Intent("android.intent.action.TRANSLATE")
+                    .putExtra(Intent.EXTRA_TEXT, selected.toString()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                startActivity(intent);
+            } catch (android.content.ActivityNotFoundException unavailable) {
+                android.widget.Toast.makeText(this, R.string.no_translator, android.widget.Toast.LENGTH_SHORT).show();
+            }
+            return;
+        }
+        if (event.getKeyCode() == KeyCode.SYMBOL_CATALOG && mSuggestionStripView != null) {
+            mTools.symbols(mSuggestionStripView);
+            return;
+        }
+        final InputAttributes attributes = mSettings.getCurrent().mInputAttributes;
+        if ("zh".equals(mRichImm.getCurrentSubtypeLocale().getLanguage())
+                && !attributes.mIsPasswordField && mSuggestionStripView != null
+                && (attributes.mInputType & android.text.InputType.TYPE_MASK_CLASS) == android.text.InputType.TYPE_CLASS_TEXT
+                && mPinyin.handle(event, mInputLogic.mConnection, mSuggestionStripView, this::setNeutralSuggestionStrip)) {
+            mKeyboardSwitcher.onEvent(event, getCurrentAutoCapsState(), getCurrentRecapitalizeState());
+            return;
+        }
         if (KeyCode.VOICE_INPUT == event.getKeyCode()) {
-            mRichImm.switchToShortcutIme(this);
+            if (mSettings.getCurrent().mShowsVoiceInputKey) {
+                mDictation.start(mSuggestionStripView != null && mSuggestionStripView.isShown()
+                        ? mSuggestionStripView : mKeyboardSwitcher.getVisibleKeyboardView());
+            }
+            return;
         }
         final InputTransaction completeInputTransaction =
                 mInputLogic.onCodeInput(mSettings.getCurrent(), event,
@@ -1423,7 +1512,9 @@ public class LatinIME extends InputMethodService implements
     }
 
     public void onTextInput(@Nullable String rawText) {
+        mDictation.dismissUndo();
         if (rawText == null) return;
+        mPinyin.finish(mInputLogic.mConnection);
         // TODO: have the keyboard pass the correct key code when we need it.
         Event event = Event.createSoftwareTextEvent(rawText, KeyCode.MULTIPLE_CODE_POINTS, null);
         InputTransaction completeInputTransaction = mInputLogic.onTextInput(mSettings.getCurrent(),
@@ -1434,6 +1525,7 @@ public class LatinIME extends InputMethodService implements
     }
 
     public void onStartBatchInput() {
+        mPinyin.finish(mInputLogic.mConnection);
         mInputLogic.onStartBatchInput(mSettings.getCurrent(), mKeyboardSwitcher, mHandler);
         mGestureConsumer.onGestureStarted(mRichImm.getCurrentSubtypeLocale(), mKeyboardSwitcher.getKeyboard());
     }
@@ -1479,6 +1571,7 @@ public class LatinIME extends InputMethodService implements
     }
 
     private void setSuggestedWords(final SuggestedWords suggestedWords) {
+        if (mPinyin.getActive()) return;
         final SettingsValues currentSettingsValues = mSettings.getCurrent();
         mInputLogic.setSuggestedWords(suggestedWords);
         // TODO: Modify this when we support suggestions with hard keyboard
@@ -1549,6 +1642,7 @@ public class LatinIME extends InputMethodService implements
      *  returns whether a clipboard suggestion has been set.
      */
     public boolean tryShowClipboardSuggestion() {
+        if (mPinyin.getActive()) return false;
         final View clipboardView = mClipboardHistoryManager.getClipboardSuggestionView(getCurrentInputEditorInfo(), mSuggestionStripView);
         if (clipboardView != null && hasSuggestionStripView()) {
             mSuggestionStripView.setExternalSuggestionView(clipboardView, false);
@@ -1564,6 +1658,7 @@ public class LatinIME extends InputMethodService implements
     // and there is a selection of text or it's the start of a line.
     @Override
     public void setNeutralSuggestionStrip() {
+        if (mPinyin.getActive()) return;
         final SettingsValues currentSettings = mSettings.getCurrent();
         if (tryShowClipboardSuggestion()) {
             // clipboard suggestion has been set
@@ -1676,6 +1771,7 @@ public class LatinIME extends InputMethodService implements
     // Hooks for hardware keyboard
     @Override
     public boolean onKeyDown(final int keyCode, final KeyEvent keyEvent) {
+        if (keyCode == KeyEvent.KEYCODE_BACK && mTools.close()) return true;
         if (mKeyboardActionListener.onKeyDown(keyCode, keyEvent))
             return true;
         return super.onKeyDown(keyCode, keyEvent);

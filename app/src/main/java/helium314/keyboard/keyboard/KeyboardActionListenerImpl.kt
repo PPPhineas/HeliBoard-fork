@@ -176,8 +176,13 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
     override fun onFinishSlidingInput() =
         keyboardSwitcher.onFinishSlidingInput(latinIME.currentAutoCapsState, latinIME.currentRecapitalizeState)
 
+    override fun onHeldVoicePointer(x: Int, y: Int, released: Boolean) =
+        latinIME.onHeldVoicePointer(x, y, released)
+
     override fun onCustomRequest(request: KeyboardActionListener.CustomAction) = when (request) {
         KeyboardActionListener.CustomAction.SHOW_INPUT_METHOD_PICKER -> latinIME.showInputPickerDialog()
+        KeyboardActionListener.CustomAction.START_HELD_VOICE -> latinIME.startHeldVoice()
+        KeyboardActionListener.CustomAction.CANCEL_HELD_VOICE -> { latinIME.cancelHeldVoice(); true }
         KeyboardActionListener.CustomAction.TOUCHPAD_ON -> {
             keyboardSwitcher.mainKeyboardView?.alpha = 0.5f
             true

@@ -31,6 +31,7 @@ import java.util.SortedSet;
 import java.util.TreeSet;
 
 public class KeyboardParams {
+    public boolean mHasOperatorColumn;
     private static final int DEFAULT_KEYBOARD_COLUMNS = 10;
     public static final int DEFAULT_KEYBOARD_ROWS = 4;
 

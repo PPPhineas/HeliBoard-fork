@@ -56,6 +56,7 @@ open class KeyboardBuilder<KP : KeyboardParams>(protected val mContext: Context,
                 if (keysInRows.size != 4) // that was effectively the default for OpenBoard
                     mParams.mTouchPositionCorrection.load(mContext.resources.getStringArray(R.array.touch_position_correction_data_default))
                 determineAbsoluteValues()
+                arrangeNumpadOperators()
             } catch (e: Exception) {
                 Log.e(TAG, "error parsing layout $id ${id.element}", e)
                 throw e
@@ -203,6 +204,26 @@ open class KeyboardBuilder<KP : KeyboardParams>(protected val mContext: Context,
             actionKey.mWidth -= widthToChange
             spaceKey.mWidth += widthToChange
         }
+    }
+
+    // The portrait pad has four operators next to three rows of digits.
+    // Adjust the native key geometry before drawing, accessibility and touch detection share it.
+    private fun arrangeNumpadOperators() {
+        if (mParams.mId.element != KeyboardElement.NUMPAD || keysInRows.size != 4) return
+        val first = keysInRows[0].firstOrNull() ?: return
+        val second = keysInRows[1].firstOrNull() ?: return
+        val thirdRow = keysInRows[2]
+        if (first.mCode != '+'.code || second.mCode != '-'.code ||
+            thirdRow.getOrNull(0)?.mCode != '*'.code || thirdRow.getOrNull(1)?.mCode != '/'.code) return
+        val top = first.yPos
+        val slot = (keysInRows[3].first().yPos - top) / 4f
+        for ((i, key) in listOf(first, second, thirdRow[0], thirdRow[1]).withIndex()) {
+            key.xPos = first.xPos
+            key.yPos = top + slot * i
+            key.mAbsoluteWidth = first.mAbsoluteWidth
+            key.mAbsoluteHeight = slot
+        }
+        mParams.mHasOperatorColumn = true
     }
 
     private fun startKeyboard() {

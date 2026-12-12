@@ -152,6 +152,7 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
 
     // true if this pointer is no longer triggering any action because it has been canceled.
     private boolean mIsTrackingForActionDisabled;
+    private boolean mHoldingVoice;
 
     // the popup keys panel currently being shown. equals null if no panel is active.
     private PopupKeysPanel mPopupKeysPanel;
@@ -611,6 +612,16 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
     public void processMotionEvent(final MotionEvent me, final KeyDetector keyDetector) {
         final int action = me.getActionMasked();
         final long eventTime = me.getEventTime();
+        if (mHoldingVoice && action != MotionEvent.ACTION_MOVE) {
+            final boolean up = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP;
+            mHoldingVoice = false;
+            if (up) {
+                final int index = me.getActionIndex();
+                sListener.onHeldVoicePointer((int) me.getX(index), (int) me.getY(index), true);
+                return;
+            }
+            sListener.onCustomRequest(KeyboardActionListener.CustomAction.CANCEL_HELD_VOICE);
+        }
         if (action == MotionEvent.ACTION_MOVE) {
             // When this pointer is the only active pointer and is showing a popup keys panel,
             // we should ignore other pointers' motion event.
@@ -625,7 +636,8 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
                 final int x = (int)me.getX(index);
                 final int y = (int)me.getY(index);
                 final PointerTracker tracker = getPointerTracker(id);
-                tracker.onMoveEvent(x, y, eventTime, me);
+                if (tracker.mHoldingVoice) sListener.onHeldVoicePointer(x, y, false);
+                else tracker.onMoveEvent(x, y, eventTime, me);
             }
             return;
         }
@@ -1150,6 +1162,12 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
             return;
         }
         sListener.onLongPressKey(key.getCode());
+        if (key.getCode() == Constants.CODE_SPACE && !Settings.getValues().mSpaceForLangChange
+                && sListener.onCustomRequest(KeyboardActionListener.CustomAction.START_HELD_VOICE)) {
+            mHoldingVoice = true;
+            cancelKeyTracking();
+            return;
+        }
         if (key.hasNoPanelAutoPopupKey()) {
             cancelKeyTracking();
             final int popupKeyCode = key.getPopupKeys()[0].mCode;

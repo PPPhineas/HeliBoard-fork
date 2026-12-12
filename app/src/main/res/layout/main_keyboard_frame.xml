@@ -18,6 +18,10 @@
 
     <!-- To ensure that key preview popup is correctly placed when the current system locale is
          one of RTL locales, layoutDirection="ltr" is needed in the SDK version 17+. -->
+    <FrameLayout
+        android:id="@+id/keyboard_panel_host"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
     <helium314.keyboard.latin.KeyboardWrapperView
         android:id="@+id/keyboard_view_wrapper"
         android:layout_width="match_parent"
@@ -73,6 +77,7 @@
             android:layout_gravity="top"
             />
     </helium314.keyboard.latin.KeyboardWrapperView>
+    </FrameLayout>
     <LinearLayout
         android:id="@+id/float_handle_container"
         android:orientation="horizontal"

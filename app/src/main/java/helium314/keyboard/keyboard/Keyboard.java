@@ -49,6 +49,8 @@ public class Keyboard {
 
     /** Total height of the keyboard, including the padding and keys */
     public final int mOccupiedHeight;
+    public final boolean mHasOperatorColumn;
+    public final int mKeyAreaBottom;
     /** Total width of the keyboard, including the padding and keys */
     public int mOccupiedWidth;
 
@@ -107,6 +109,10 @@ public class Keyboard {
         mVerticalGap = params.mVerticalGap;
 
         mSortedKeys = Collections.unmodifiableList(new ArrayList<>(params.mSortedKeys));
+        mHasOperatorColumn = params.mHasOperatorColumn;
+        int bottom = 0;
+        for (Key key : mSortedKeys) bottom = Math.max(bottom, key.getY() + key.getHeight());
+        mKeyAreaBottom = bottom;
         mShiftKeys = Collections.unmodifiableList(params.mShiftKeys);
         mAltCodeKeysWhileTyping = Collections.unmodifiableList(params.mAltCodeKeysWhileTyping);
         mIconsSet = params.mIconsSet;
@@ -133,6 +139,8 @@ public class Keyboard {
         mVerticalGap = keyboard.mVerticalGap;
 
         mSortedKeys = keyboard.mSortedKeys;
+        mHasOperatorColumn = keyboard.mHasOperatorColumn;
+        mKeyAreaBottom = keyboard.mKeyAreaBottom;
         mShiftKeys = keyboard.mShiftKeys;
         mAltCodeKeysWhileTyping = keyboard.mAltCodeKeysWhileTyping;
         mIconsSet = keyboard.mIconsSet;

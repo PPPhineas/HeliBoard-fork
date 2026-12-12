@@ -23,6 +23,7 @@ import helium314.keyboard.latin.utils.LayoutUtils
 import helium314.keyboard.latin.utils.LayoutUtilsCustom
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.prefs
+import helium314.keyboard.keyboard.KeyboardElement
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.modules.SerializersModule
@@ -39,8 +40,10 @@ object LayoutParser {
             return mutableListOf(mutableListOf()) // no functional keys
         val layoutName = if (layoutType == LayoutType.MAIN) params.mId.subtype.mainLayoutName
             else params.mId.subtype.layouts[layoutType] ?: Settings.readDefaultLayoutName(layoutType, context.prefs())
-        return layoutCache.getOrPut(layoutType.name + layoutName) {
-            createCacheLambda(layoutType, layoutName, context)
+        val resolvedName = if (layoutType == LayoutType.SYMBOLS && layoutName == "symbols"
+            && params.mId.element == KeyboardElement.SYMBOLS && params.mId.locale.language == "zh") "symbols_pinyin" else layoutName
+        return layoutCache.getOrPut(layoutType.name + resolvedName) {
+            createCacheLambda(layoutType, resolvedName, context)
         }(params).apply {
             // popup symbols and numberLabels are changed in KeyboardParser, but should be clean initially
             // todo: actually the symbols / numberLabels should be handled in a better way that doesn't change the popupSet

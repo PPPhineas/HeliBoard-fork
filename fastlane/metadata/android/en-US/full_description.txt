@@ -1,5 +1,5 @@
 HeliBoard is a privacy-conscious open-source keyboard, based on AOSP / OpenBoard.
-Does not use internet permission, and thus is 100% offline.
+The Material 3 edition supports optional DeepSeek voice transcription with your own API key. Ordinary key input stays on device.
 
 Features:
 <ul>

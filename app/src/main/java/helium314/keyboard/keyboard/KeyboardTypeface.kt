@@ -11,6 +11,12 @@ import helium314.keyboard.latin.settings.Settings
 
 object KeyboardTypeface {
     private val lock = Any()
+    val medium: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+
+    @JvmStatic
+    fun keyLabel(text: CharSequence, preferred: Typeface): Typeface =
+        resolve(text, if (preferred == Typeface.DEFAULT || preferred == Typeface.SANS_SERIF) medium else preferred)
+
 
     private var cachedCustomTypeface: Typeface? = null
     private var cachedCustomFontFamily: FontFamily? = null
@@ -81,7 +87,7 @@ object KeyboardTypeface {
 
     @JvmStatic
     fun applyToTextView(textView: TextView) {
-        applyToTextView(textView, textView.text, Typeface.DEFAULT)
+        applyToTextView(textView, textView.text, medium)
     }
 
     @JvmStatic

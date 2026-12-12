@@ -82,6 +82,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         fun removeSuggestion(word: String?)
         fun removeExternalSuggestions()
         fun onSwipeDownOnToolbar()
+        fun toggleKeyboardTools()
     }
 
     private val moreSuggestionsContainer: View
@@ -229,6 +230,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     }
 
     fun setToolbarVisibility(toolbarVisible: Boolean) {
+        if (toolsExpanded && !toolbarVisible) return
         pinnedKeys.isVisible = !toolbarVisible
         suggestionsStrip.isVisible = !toolbarVisible
         toolbarContainer.isVisible = toolbarVisible
@@ -341,7 +343,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             }
         }
         if (view === toolbarExpandKey) {
-            setToolbarVisibility(toolbarContainer.visibility != VISIBLE)
+            listener.toggleKeyboardTools()
         }
 
         // tag for word views is set in SuggestionStripLayoutHelper (setupWordViewsTextAndColor, layoutPunctuationSuggestions)
@@ -513,12 +515,27 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         pinnedKeys.findViewWithTag<View>(ToolbarKey.VOICE)?.isVisible = show
     }
 
+    private var toolsExpanded = false
+    private var toolbarBeforeTools = false
+
+    fun setToolsExpanded(open: Boolean) {
+        if (toolsExpanded == open) return
+        if (open) toolbarBeforeTools = toolbarContainer.isVisible
+        toolsExpanded = open
+        setToolbarVisibility(if (open) true else toolbarBeforeTools)
+        updateKeys()
+    }
+
     private fun updateKeys() {
         updateVoiceKey()
         val settingsValues = Settings.getValues()
 
         val toolbarIsExpandable = settingsValues.mToolbarMode == ToolbarMode.EXPANDABLE
-        if (settingsValues.mIncognitoModeEnabled) {
+        toolbarExpandKey.contentDescription = context.getString(if (toolsExpanded) R.string.close_keyboard_tools else R.string.keyboard_tools)
+        if (toolsExpanded) {
+            toolbarExpandKey.setImageResource(R.drawable.ic_close_rounded)
+            toolbarExpandKey.isVisible = true
+        } else if (settingsValues.mIncognitoModeEnabled) {
             toolbarExpandKey.setImageDrawable(incognitoIcon)
             toolbarExpandKey.isVisible = true
         } else {
@@ -550,9 +567,19 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     private fun setupKey(view: ImageButton, colors: Colors) {
         view.setOnClickListener(this)
         view.setOnLongClickListener(this)
-        (view.layoutParams as LinearLayout.LayoutParams).weight = 1f
+        view.layoutParams = LinearLayout.LayoutParams(view.layoutParams as LinearLayout.LayoutParams).apply {
+            if (view.tag == ToolbarKey.VOICE) {
+                width = toolbarExpandKey.layoutParams.width
+                weight = 0f
+            } else weight = 1f
+        }
         colors.setColor(view, ColorType.TOOL_BAR_KEY)
-        colors.setBackground(view, ColorType.STRIP_BACKGROUND)
+        if (view.tag == ToolbarKey.VOICE) {
+            view.setBackgroundResource(R.drawable.toolbar_expand_key_background)
+            colors.setColor(view.background.mutate(), ColorType.TOOL_BAR_EXPAND_KEY_BACKGROUND)
+        } else {
+            colors.setBackground(view, ColorType.STRIP_BACKGROUND)
+        }
     }
 
     companion object {
