@@ -4,7 +4,6 @@ package helium314.keyboard.keyboard.clipboard
 
 import android.content.Context
 import android.view.View
-import android.widget.FrameLayout
 import androidx.recyclerview.widget.RecyclerView
 import helium314.keyboard.keyboard.internal.KeyboardParams
 import helium314.keyboard.latin.R
@@ -38,13 +37,6 @@ class ClipboardLayoutParams(ctx: Context) {
         // height calculation is not good enough, probably also because keyboard top padding might be off by a pixel (see KeyboardParser)
         val offset = 1.25f * res.displayMetrics.density * sv.mKeyboardHeightScale
         listHeight = defaultKeyboardHeight - bottomRowKeyboardHeight - bottomPadding + offset.toInt()
-    }
-
-    fun setListProperties(recycler: RecyclerView) {
-        (recycler.layoutParams as FrameLayout.LayoutParams).apply {
-            height = ResourceUtils.getSecondaryKeyboardHeight(recycler.resources, Settings.getValues()) - (28 * recycler.resources.displayMetrics.density).toInt()
-            recycler.layoutParams = this
-        }
     }
 
     fun setItemProperties(view: View) {

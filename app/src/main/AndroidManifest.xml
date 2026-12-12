@@ -54,6 +54,9 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
         </service>
 
         <!-- Activities -->
+        <activity android:name="helium314.keyboard.keyboard.clipboard.ScreenshotFolderActivity"
+            android:theme="@style/TransparentActivityTheme" android:directBootAware="false"
+            android:exported="false" android:excludeFromRecents="true" />
         <activity android:name=".voice.VoiceSetupActivity" android:exported="false"
             android:directBootAware="false" android:excludeFromRecents="true"
             android:theme="@style/platformActivityTheme" />

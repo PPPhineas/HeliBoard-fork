@@ -13,7 +13,7 @@ android {
 
     defaultConfig {
         applicationId = "helium314.keyboard.voice"
-        minSdk = 21
+        minSdk = 23
         targetSdk = 36
         versionCode = 4005
         versionName = "4.0"
@@ -125,8 +125,10 @@ android {
 }
 
 dependencies {
+    implementation("com.google.mlkit:digital-ink-recognition:19.0.0")
+
     // androidx
-    implementation("androidx.core:core-ktx:1.17.0") // 1.18.0 requires minSdk 23
+    implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.recyclerview:recyclerview:1.4.0")
     implementation("androidx.autofill:autofill:1.3.0")
     implementation("androidx.viewpager2:viewpager2:1.1.0")
@@ -136,8 +138,6 @@ dependencies {
 
     // compose
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
-    // newer than 2025.11.01 contains androidx.compose.material:material-android:1.10.0, which requires minSdk 23
-    // maybe it's possible to use tools:overrideLibrary="androidx.compose.material" as it's not used explicitly, but probably this is just going to crash
     implementation(platform("androidx.compose:compose-bom:2025.11.01"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui-tooling-preview")

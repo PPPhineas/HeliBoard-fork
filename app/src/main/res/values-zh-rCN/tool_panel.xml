@@ -1,5 +1,5 @@
 <resources>
-    <string name="voice_hold_listening">正在听，松开输入\n滑向左侧「撤回」可取消</string>
+    <string name="voice_hold_listening">正在听，松开输入\n滑向「撤回」或「发送」选择操作</string>
     <string name="keyboard_tools">键盘工具</string>
     <string name="close_keyboard_tools">关闭键盘工具</string>
     <string name="board_settings_title">HeliBoard 设置</string>
@@ -12,10 +12,15 @@
     <string name="comma_key">逗号键</string>
     <string name="period_key">句号键</string>
     <string name="voice_discard">撤回</string>
-    <string name="voice_insert">输入</string>
+    <string name="voice_insert">发送</string>
     <string name="voice_release_discard">松开撤回本次语音</string>
-    <string name="voice_inserted">语音文字已插入</string>
+    <string name="voice_release_insert">松开转写到输入框</string>
     <string name="voice_undo">撤销</string>
+    <string name="clipboard_screenshots">最近截屏</string>
+    <string name="clipboard_choose_screenshots">选择截屏文件夹</string>
+    <string name="clipboard_change_screenshots">更换文件夹</string>
+    <string name="clipboard_no_screenshots">暂无截屏</string>
+    <string name="clipboard_screenshot_folder_error">无法读取截屏，请重新选择文件夹</string>
     <string name="expand_candidates">展开更多候选</string>
     <string name="collapse_candidates">收起候选</string>
     <string name="theme">主题</string>
@@ -28,4 +33,7 @@
     <string name="preferences">偏好设置</string>
     <string name="handwriting_full">全屏手写</string>
     <string name="handwriting_half">半屏手写</string>
+    <string name="handwriting_downloading">正在下载中文手写模型…</string>
+    <string name="handwriting_download_failed">手写模型加载失败，点按重试</string>
+    <string name="handwriting_recognition_failed">识别失败，点按重试</string>
 </resources>

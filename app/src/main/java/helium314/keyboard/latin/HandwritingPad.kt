@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.latin
 
-import android.content.Context
 import android.graphics.*
 import android.view.*
 import android.widget.*
@@ -12,48 +11,24 @@ import helium314.keyboard.latin.suggestions.SuggestionStripView
 import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.settings.Settings
 import kotlinx.coroutines.*
-import java.io.DataInputStream
+import com.google.android.gms.tasks.Task
+import com.google.mlkit.common.model.DownloadConditions
+import com.google.mlkit.common.model.RemoteModelManager
+import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognition
+import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognitionModel
+import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognitionModelIdentifier
+import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognizer
+import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognizerOptions
+import com.google.mlkit.vision.digitalink.recognition.Ink
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
-/** Single-character recognition using stroke order, direction and relative position. */
-private object StrokeDictionary {
-    private data class Glyph(val text: String, val shape: ByteArray)
-    private var index: Map<Int, List<Glyph>>? = null
+private class InkPoint(var x: Float, var y: Float, val time: Long)
 
-    @Synchronized private fun load(context: Context): Map<Int, List<Glyph>> {
-        index?.let { return it }
-        val groups = mutableMapOf<Int, MutableList<Glyph>>()
-        DataInputStream(context.assets.open("handwriting/strokes.bin").buffered()).use { input ->
-            while (input.available() > 0) {
-                val text = String(Character.toChars(input.readInt()))
-                val strokes = input.readUnsignedByte()
-                val bytes = ByteArray(strokes * 12)
-                input.readFully(bytes)
-                groups.getOrPut(strokes) { mutableListOf() }.add(Glyph(text, bytes))
-            }
-        }
-        return groups.also { index = it }
-    }
-
-    fun candidates(context: Context, strokes: List<List<PointF>>): List<String> {
-        val all = strokes.flatten()
-        val left = all.minOf { it.x }; val right = all.maxOf { it.x }
-        val top = all.minOf { it.y }; val bottom = all.maxOf { it.y }
-        val scale = 250f / maxOf(right - left, bottom - top, 1f)
-        val points = strokes.flatMap { sampleTrace(it, 6) }
-        val shape = FloatArray(points.size * 2)
-        points.forEachIndexed { i, p ->
-            shape[2*i] = 127 + (p.x - (left + right)/2) * scale
-            shape[2*i+1] = 127 + (p.y - (top + bottom)/2) * scale
-        }
-        return load(context)[strokes.size].orEmpty().map { glyph ->
-            var error = 0f
-            for (i in shape.indices) {
-                val delta = shape[i] - (glyph.shape[i].toInt() and 255)
-                error += delta * delta
-            }
-            glyph.text to error
-        }.sortedBy { it.second }.take(12).map { it.first }
-    }
+private suspend fun <T> Task<T>.awaitResult(): T = suspendCancellableCoroutine { continuation ->
+    addOnSuccessListener { continuation.resume(it) }
+    addOnFailureListener { continuation.resumeWithException(it) }
+    addOnCanceledListener { continuation.cancel() }
 }
 
 internal class HandwritingPad(
@@ -62,7 +37,11 @@ internal class HandwritingPad(
 ) : LinearLayout(ime) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var recognition: Job? = null
-    private val strokes = mutableListOf<List<PointF>>()
+    private val strokes = mutableListOf<List<InkPoint>>()
+    private val current = mutableListOf<InkPoint>()
+    private var recognizer: DigitalInkRecognizer? = null
+    private var preparation: Job? = null
+    private var modelMessage = 0
     private var full = false
     private var overlay: PopupWindow? = null
     private var candidates = emptyList<String>()
@@ -81,7 +60,6 @@ internal class HandwritingPad(
             strokeJoin = Paint.Join.ROUND
         }
         val path = Path()
-        var current = mutableListOf<PointF>()
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
             if (minOf(w, h, oldw, oldh) <= 0 || strokes.isEmpty()) return
             val scale = minOf(w.toFloat() / oldw, h.toFloat() / oldh)
@@ -112,13 +90,17 @@ internal class HandwritingPad(
         }
         override fun onTouchEvent(event: MotionEvent): Boolean {
             when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { recognition?.cancel(); current.clear() }
+                MotionEvent.ACTION_DOWN -> {
+                    recognition?.cancel()
+                    current.clear()
+                    if (candidates.isNotEmpty()) { candidates = emptyList(); paintStrip() }
+                }
                 MotionEvent.ACTION_CANCEL -> { current.clear(); refresh(); invalidate(); return true }
                 MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP -> Unit
                 else -> return true
             }
-            for (i in 0 until event.historySize) current.add(PointF(event.getHistoricalX(i), event.getHistoricalY(i)))
-            current.add(PointF(event.x, event.y))
+            for (i in 0 until event.historySize) current.add(InkPoint(event.getHistoricalX(i), event.getHistoricalY(i), event.getHistoricalEventTime(i)))
+            current.add(InkPoint(event.x, event.y, event.eventTime))
             if (event.actionMasked == MotionEvent.ACTION_UP) {
                 strokes.add(current.toList())
                 current.clear()
@@ -240,7 +222,18 @@ internal class HandwritingPad(
         clearInk()
     }
     private fun paintStrip() {
-        if (candidates.isEmpty()) {
+        if (modelMessage != 0) {
+            val status = TextView(context).apply {
+                setText(modelMessage)
+                gravity = Gravity.CENTER
+                setTextColor(colors.get(ColorType.KEY_TEXT))
+                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+                if (modelMessage == R.string.handwriting_download_failed || modelMessage == R.string.handwriting_recognition_failed)
+                    setOnClickListener { prepareModel() }
+            }
+            strip.setExternalSuggestionView(status, false)
+            strip.setToolbarVisibility(false)
+        } else if (candidates.isEmpty()) {
             ime.setNeutralSuggestionStrip()
             strip.setToolbarVisibility(true)
         } else {
@@ -252,17 +245,66 @@ internal class HandwritingPad(
     private fun refresh() {
         recognition?.cancel()
         candidates = emptyList()
-        if (strokes.isEmpty()) { paintStrip(); return }
-        val snapshot = strokes.map { line -> line.map { PointF(it.x, it.y) } }
+        paintStrip()
+        val client = recognizer ?: return
+        if (strokes.isEmpty() || current.isNotEmpty()) return
         recognition = scope.launch {
-            candidates = withContext(Dispatchers.Default) { StrokeDictionary.candidates(context.applicationContext, snapshot) }
+            delay(100)
+            val ink = Ink.builder()
+            for (line in strokes) {
+                val stroke = Ink.Stroke.builder()
+                for (p in line) stroke.addPoint(Ink.Point.create(p.x, p.y, p.time))
+                ink.addStroke(stroke.build())
+            }
+            try {
+                candidates = client.recognize(ink.build()).awaitResult().candidates
+                    .map { it.text }.filter { it.isNotBlank() }.distinct()
+                modelMessage = 0
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                modelMessage = R.string.handwriting_recognition_failed
+            }
             paintStrip()
         }
     }
+
+    private fun prepareModel() {
+        preparation?.cancel()
+        recognition?.cancel()
+        preparation = scope.launch {
+            try {
+                val model = DigitalInkRecognitionModel.builder(DigitalInkRecognitionModelIdentifier.ZH_HANI_CN).build()
+                val manager = RemoteModelManager.getInstance()
+                if (!manager.isModelDownloaded(model).awaitResult()) {
+                    modelMessage = R.string.handwriting_downloading
+                    paintStrip()
+                    manager.download(model, DownloadConditions.Builder().build()).awaitResult()
+                }
+                if (recognizer == null)
+                    recognizer = DigitalInkRecognition.getClient(DigitalInkRecognizerOptions.builder(model).build())
+                modelMessage = 0
+                refresh()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                modelMessage = R.string.handwriting_download_failed
+                paintStrip()
+            }
+        }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        prepareModel()
+    }
+
     override fun onDetachedFromWindow() {
         overlay?.dismiss()
         overlay = null
-        scope.cancel()
+        scope.coroutineContext.cancelChildren()
+        recognizer?.close()
+        recognizer = null
         super.onDetachedFromWindow()
     }
 }

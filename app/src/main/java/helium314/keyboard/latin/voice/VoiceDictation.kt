@@ -18,6 +18,10 @@ import android.widget.Toast
 import androidx.core.content.ContextCompat
 import helium314.keyboard.latin.LatinIME
 import helium314.keyboard.latin.R
+import helium314.keyboard.latin.common.ColorType
+import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.suggestions.SuggestionStripView
+import helium314.keyboard.latin.utils.dpToPx
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -166,7 +170,7 @@ class VoiceDictation(private val ime: LatinIME) {
                         val before = VoiceEdit.capture(target)
                         ime.onTextInput(text)
                         val edit = before?.afterInsert(target, text)
-                        if (edit != null) showUndo(anchor, target, edit, surface, ink)
+                        if (edit != null) showUndo(anchor, target, edit)
                     }
                 }
             } catch (e: CancellationException) {
@@ -193,25 +197,28 @@ class VoiceDictation(private val ime: LatinIME) {
         }
     }
 
-    private fun showUndo(anchor: View, target: android.view.inputmethod.InputConnection, edit: VoiceEdit,
-                         surface: Int, ink: Int) {
+    @androidx.annotation.VisibleForTesting(otherwise = androidx.annotation.VisibleForTesting.PRIVATE)
+    internal fun showUndo(anchor: View, target: android.view.inputmethod.InputConnection, edit: VoiceEdit) {
         if (!anchor.isAttachedToWindow) return
-        val row = LinearLayout(ime).apply { gravity = Gravity.CENTER_VERTICAL; setBackgroundColor(surface) }
-        val status = TextView(ime).apply {
-            setText(R.string.voice_inserted)
-            setTextColor(ink)
-            setPadding((12 * ime.resources.displayMetrics.density).toInt(), 0, 0, 0)
-        }
-        row.addView(status, LinearLayout.LayoutParams(0, -2, 1f))
-        val popup = PopupWindow(row, anchor.width, anchor.height, false)
-        row.addView(Button(ime, null, android.R.attr.borderlessButtonStyle).apply {
+        val colors = Settings.getValues().mColors
+        val row = FrameLayout(ime).apply { setBackgroundColor(colors.get(ColorType.STRIP_BACKGROUND)) }
+        val height = if (anchor is SuggestionStripView && anchor.isShown) anchor.height else 48.dpToPx(ime.resources)
+        val popup = PopupWindow(row, anchor.width, height, false)
+        val button = Button(ime, null, android.R.attr.borderlessButtonStyle).apply {
             setText(R.string.voice_undo)
-            setTextColor(ink)
+            isAllCaps = false
+            setTextColor(colors.get(ColorType.ACTION_KEY_ICON))
+            setPadding(20.dpToPx(resources), 0, 20.dpToPx(resources), 0)
+            background = GradientDrawable().apply {
+                cornerRadius = height / 2f
+                setColor(colors.get(ColorType.ACTION_KEY_BACKGROUND))
+            }
             setOnClickListener {
                 if (ime.currentInputConnection === target) edit.undo(target)
                 popup.dismiss()
             }
-        })
+        }
+        row.addView(button, FrameLayout.LayoutParams(-2, minOf(height, 36.dpToPx(ime.resources)), Gravity.CENTER))
         popup.setOnDismissListener { if (undoPopup === popup) undoPopup = null }
         undoPopup = popup
         popup.showAsDropDown(anchor, 0, -anchor.height)

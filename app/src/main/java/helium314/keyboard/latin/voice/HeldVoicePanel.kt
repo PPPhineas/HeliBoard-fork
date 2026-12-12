@@ -26,7 +26,8 @@ internal class HeldVoicePanel(context: Context, cancel: () -> Unit, accept: () -
     private val actions = LinearLayout(context).apply { gravity = Gravity.CENTER }
     private val undo = action(R.drawable.ic_undo_rounded, R.string.voice_discard, cancel)
     private val insert = action(R.drawable.ic_dpad_up_rounded, R.string.voice_insert, accept)
-    private var discarding: Boolean? = null
+    private enum class Target { NONE, DISCARD, INSERT }
+    private var target: Target? = null
     private var listening = true
     init {
         orientation = VERTICAL
@@ -35,7 +36,7 @@ internal class HeldVoicePanel(context: Context, cancel: () -> Unit, accept: () -
         addView(status, LayoutParams(-1, 0, 1f))
         addView(actions, LayoutParams(-1, 0, 1.5f))
         addView(View(context), LayoutParams(-1, 0, .45f))
-        highlight(false)
+        highlight(Target.NONE)
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density + .5f).toInt()
@@ -62,17 +63,27 @@ internal class HeldVoicePanel(context: Context, cancel: () -> Unit, accept: () -
         return button
     }
 
-    private fun highlight(discard: Boolean) {
-        if (discarding == discard) return
-        discarding = discard
-        status.setText(if (discard) R.string.voice_release_discard else R.string.voice_hold_listening)
-        undo.background = circle(discard)
-        insert.background = circle(false)
+    private fun highlight(next: Target) {
+        if (target == next) return
+        target = next
+        status.setText(when (next) {
+            Target.NONE -> R.string.voice_hold_listening
+            Target.DISCARD -> R.string.voice_release_discard
+            Target.INSERT -> R.string.voice_release_insert
+        })
+        styleAction(undo, next == Target.DISCARD)
+        styleAction(insert, next == Target.INSERT)
     }
 
-    private fun circle(selected: Boolean) = GradientDrawable().apply {
-        shape = GradientDrawable.OVAL
-        setColor(this@HeldVoicePanel.colors.get(if (selected) ColorType.FUNCTIONAL_KEY_BACKGROUND else ColorType.KEY_BACKGROUND))
+    private fun styleAction(button: ImageButton, selected: Boolean) {
+        button.isSelected = selected
+        button.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(this@HeldVoicePanel.colors.get(if (selected) ColorType.ACTION_KEY_BACKGROUND else ColorType.KEY_BACKGROUND))
+        }
+        button.setColorFilter(colors.get(if (selected) ColorType.ACTION_KEY_ICON else ColorType.KEY_ICON))
+        button.scaleX = if (selected) 1.14f else 1f
+        button.scaleY = button.scaleX
     }
 
     fun track(screenX: Int, screenY: Int): Boolean {
@@ -80,14 +91,20 @@ internal class HeldVoicePanel(context: Context, cancel: () -> Unit, accept: () -
         getLocationOnScreen(position)
         val x = screenX - position[0]
         val y = screenY - position[1]
-        val discard = y < 0 || (x < width / 2 && y < actions.bottom)
-        highlight(discard)
-        return discard
+        val next = when {
+            y < 0 -> Target.DISCARD
+            y !in actions.top until actions.bottom || x !in 0 until width -> Target.NONE
+            x in (undo.parent as View).left until (undo.parent as View).right -> Target.DISCARD
+            else -> Target.INSERT
+        }
+        highlight(next)
+        return next == Target.DISCARD
     }
 
     fun processing() {
         listening = false
-        undo.background = circle(false)
+        styleAction(undo, false)
+        styleAction(insert, false)
         status.setText(R.string.asr_processing)
         (insert.parent as View).visibility = INVISIBLE
     }
