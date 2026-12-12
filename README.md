@@ -42,7 +42,7 @@ adb install -r app/build/outputs/apk/debugNoMinify/HeliBoard_4.0-debugNoMinify.a
 | 长按空格 | 按住说话，松开提交。要丢弃录音，滑到左侧「撤回」区再松手。 |
 | 撤销已插入的文字 | 转写文字插入后，出现「撤销」时点按即可撤销本次插入。 |
 
-提交时，键盘会将整段 WAV 录音发给 DeepSeek，收到文本后写入当前输入框。服务按音频时长计费。真机已验证长按空格后撤回录音。转写请求和响应解析使用模拟响应测试，真实录音的端到端转写尚未验证。[DeepSeek 语音转文字 API](https://api-docs.deepseek.com/guides/asr/) · [本分支验证记录](design-qa.md)
+提交时，键盘会将整段 WAV 录音发给 DeepSeek，收到文本后写入当前输入框。服务按音频时长计费。已在 Android 真机上验证长按空格录音、松开提交，以及将 DeepSeek 返回的中文转写写入当前输入框。[DeepSeek 语音转文字 API](https://api-docs.deepseek.com/guides/asr/) · [本分支验证记录](design-qa.md)
 
 ## 来源与许可
 
