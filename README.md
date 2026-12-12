@@ -30,7 +30,7 @@ adb install -r app/build/outputs/apk/debugNoMinify/HeliBoard_4.0-debugNoMinify.a
 
 1. 下载与手机 CPU 架构匹配的 `libjni_latinimegoogle.so`。不确定架构时，运行 `adb shell getprop ro.product.cpu.abi` 查看。该闭源库需要单独安装。[滑行库下载（按架构）](https://github.com/erkserkserks/openboard/tree/46fdf2b550035ca69299ce312fa158e7ade36967/app/src/main/jniLibs)
 2. 在 HeliBoard 设置中搜索「加载滑行输入库」，选中下载的文件。重新调出键盘，在设置里确认「启用滑行输入」已打开。
-3. 切到「英」，从单词首字母依次滑过其余字母后抬手。ARM64 手机上已验证从 **T** 滑到 **O** 可输入 `to`。本分支的中文拼音目前只支持逐键输入。
+3. 切到「英」，从单词首字母依次滑过其余字母后抬手。已在 ARM64 手机上验证两种手势：从 **T** 滑到 **O** 输入 `to`，沿 **H → E → L → O** 连续滑动输入 `hello`。本分支的中文拼音目前只支持逐键输入。
 
 ## DeepSeek 语音输入
 
