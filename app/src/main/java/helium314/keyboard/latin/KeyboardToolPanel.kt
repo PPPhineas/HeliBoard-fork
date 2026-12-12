@@ -4,6 +4,8 @@ package helium314.keyboard.latin
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
+import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -12,11 +14,15 @@ import androidx.core.content.edit
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.settings.Settings
-import helium314.keyboard.latin.utils.prefs
+import helium314.keyboard.latin.utils.*
+import helium314.keyboard.latin.suggestions.SuggestionStripView
+import helium314.keyboard.latin.common.Constants.Separators
 import helium314.keyboard.settings.SettingsActivity2
 import helium314.keyboard.settings.SettingsDestination
 
 class KeyboardToolPanel(private val ime: LatinIME) {
+    private var endEditing: (() -> Unit)? = null
+    private var restorePanelSize: (() -> Unit)? = null
     private var panel: LinearLayout? = null
     private var host: FrameLayout? = null
     private var section = 0
@@ -40,6 +46,10 @@ class KeyboardToolPanel(private val ime: LatinIME) {
 
     fun close(): Boolean {
         val content = panel ?: return false
+        endEditing?.invoke()
+        endEditing = null
+        restorePanelSize?.invoke()
+        restorePanelSize = null
         host?.removeView(content)
         panel = null
         host = null
@@ -47,11 +57,11 @@ class KeyboardToolPanel(private val ime: LatinIME) {
         return true
     }
 
-    private fun show(anchor: View): LinearLayout? {
+    private fun show(anchor: View, content: LinearLayout = col()): LinearLayout? {
         val container = anchor.rootView.findViewById<FrameLayout>(R.id.keyboard_panel_host) ?: return null
         close()
         host = container
-        val content = col().apply {
+        content.apply {
             isClickable = true
             setBackgroundColor(colors.get(ColorType.STRIP_BACKGROUND))
             setPadding(dp(8), dp(5), dp(8), dp(5))
@@ -59,14 +69,14 @@ class KeyboardToolPanel(private val ime: LatinIME) {
         val keyboardView = helium314.keyboard.keyboard.KeyboardSwitcher.getInstance().mainKeyboardView
         val bottom = keyboardView?.keyboard?.mKeyAreaBottom
         val height = if (bottom == null) container.height else
-            (keyboardView.top + keyboardView.paddingTop + bottom).coerceIn(1, container.height.coerceAtLeast(1))
+            (keyboardView.top + keyboardView.paddingTop + bottom).coerceAtLeast(1)
         container.addView(content, FrameLayout.LayoutParams(-1, height))
         panel = content
         ime.setToolsExpanded(true)
         return content
     }
 
-    private fun button(text: String, active: Boolean = false, icon: Int = 0,
+    private fun button(text: String, active: Boolean = false,
                        pill: Boolean = false, action: () -> Unit) = TextView(ime).apply {
         this.text = text
         typeface = helium314.keyboard.keyboard.KeyboardTypeface.keyLabel(text, android.graphics.Typeface.DEFAULT)
@@ -78,18 +88,6 @@ class KeyboardToolPanel(private val ime: LatinIME) {
             setColor(this@KeyboardToolPanel.colors.get(if (active) ColorType.FUNCTIONAL_KEY_BACKGROUND else ColorType.KEY_BACKGROUND))
         }
         setTextColor(colors.get(ColorType.KEY_TEXT))
-        if (icon != 0) {
-            val drawable = ime.getDrawable(icon)?.mutate()
-            drawable?.setTint(colors.get(ColorType.KEY_TEXT))
-            drawable?.setBounds(0, 0, dp(21), dp(21))
-            val arrow = if (pill) ime.getDrawable(R.drawable.ic_arrow_right_rounded)?.mutate() else null
-            arrow?.setTint(colors.get(ColorType.KEY_TEXT))
-            arrow?.setBounds(0, 0, dp(15), dp(15))
-            gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            compoundDrawablePadding = dp(7)
-            setCompoundDrawablesRelative(drawable, null, arrow, null)
-            setPadding(dp(13), 0, dp(10), 0)
-        }
         setOnClickListener { action() }
     }
 
@@ -110,42 +108,178 @@ class KeyboardToolPanel(private val ime: LatinIME) {
     }
 
     fun toggle(anchor: View) {
-        if (!close()) menu(anchor, false)
+        if (restorePanelSize != null || !close()) menu(anchor, false)
     }
 
-    private fun menu(anchor: View, second: Boolean) {
-        val content = show(anchor) ?: return
-        content.setPadding(dp(15), dp(12), dp(15), dp(5))
-        fun line(a: TextView, b: TextView) = content.cell(row().apply { cell(a); cell(b) })
-        fun tile(zh: String, en: String, icon: Int, act: () -> Unit) =
-            button(label(zh, en), icon = icon, pill = true, action = act)
-        if (!second) {
-            line(tile("主题", "Theme", R.drawable.ic_settings_appearance) { settings(SettingsDestination.Appearance) },
-                tile("切换输入法", "Switch keyboard", R.drawable.ic_settings_languages) {
-                    close()
-                    (ime.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showInputMethodPicker()
-                })
-            line(tile("中文手写", "Chinese handwriting", R.drawable.ic_edit) { handwriting(anchor) },
-                tile("表情符号", "Emoji", R.drawable.ic_emoji_smileys_emotion) { close(); send(KeyCode.EMOJI) })
-            line(tile("剪贴板", "Clipboard", R.drawable.sym_keyboard_clipboard_rounded) { close(); send(KeyCode.CLIPBOARD) },
-                tile("文本编辑", "Text editing", R.drawable.ic_panel_edit_text) { editing(anchor) })
-        } else {
-            line(tile("符号", "Symbols", R.drawable.ic_emoji_symbols_rounded) { symbols(anchor) },
-                tile("设置", "Settings", R.drawable.ic_settings_preferences) { settings(SettingsDestination.Preferences) })
-            line(tile("数字键盘", "Number pad", R.drawable.ic_settings_default) { close(); send(KeyCode.NUMPAD) },
-                tile("语言", "Languages", R.drawable.ic_settings_languages) { settings(SettingsDestination.Languages) })
-            line(tile("工具栏设置", "Toolbar settings", R.drawable.ic_settings_toolbar) { settings(SettingsDestination.Toolbar) },
-                tile("偏好设置", "Preferences", R.drawable.ic_settings_preferences) { settings(SettingsDestination.Preferences) })
+    fun openMenuTool(key: ToolbarKey, anchor: View): Boolean {
+        when (key) {
+            ToolbarKey.THEME -> settings(SettingsDestination.Appearance)
+            ToolbarKey.IME_PICKER -> {
+                close()
+                (ime.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showInputMethodPicker()
+            }
+            ToolbarKey.HANDWRITING -> handwriting(anchor)
+            ToolbarKey.TEXT_EDITING -> editing(anchor)
+            ToolbarKey.SYMBOLS -> symbols(anchor)
+            ToolbarKey.LANGUAGES -> settings(SettingsDestination.Languages)
+            ToolbarKey.TOOLBAR_SETTINGS -> settings(SettingsDestination.Toolbar)
+            ToolbarKey.PREFERENCES -> settings(SettingsDestination.Preferences)
+            else -> return false
         }
+        return true
+    }
+
+    private val pages = listOf(
+        listOf(ToolbarKey.THEME, ToolbarKey.IME_PICKER, ToolbarKey.HANDWRITING, ToolbarKey.EMOJI, ToolbarKey.CLIPBOARD, ToolbarKey.TEXT_EDITING),
+        listOf(ToolbarKey.SYMBOLS, ToolbarKey.SETTINGS, ToolbarKey.NUMPAD, ToolbarKey.LANGUAGES, ToolbarKey.TOOLBAR_SETTINGS, ToolbarKey.PREFERENCES)
+    )
+
+    private fun menu(anchor: View, second: Boolean, editMode: Boolean = false) {
+        val strip = anchor.rootView.findViewById<SuggestionStripView>(R.id.suggestion_strip_view)
+        val pager = object : LinearLayout(ime) {
+            var downX = 0f
+            var downY = 0f
+            val slop = ViewConfiguration.get(ime).scaledTouchSlop
+            override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
+                if (e.actionMasked == MotionEvent.ACTION_DOWN) { downX = e.x; downY = e.y }
+                val dx = e.x - downX
+                return e.actionMasked == MotionEvent.ACTION_MOVE && kotlin.math.abs(dx) > slop &&
+                    kotlin.math.abs(dx) > kotlin.math.abs(e.y - downY)
+            }
+            override fun onTouchEvent(e: MotionEvent): Boolean {
+                if (e.actionMasked == MotionEvent.ACTION_UP && kotlin.math.abs(e.x - downX) > dp(28)) {
+                    val next = e.x < downX
+                    if (next != second) menu(anchor, next, editMode)
+                }
+                return true
+            }
+        }.apply { orientation = LinearLayout.VERTICAL }
+        val content = show(anchor, pager) ?: return
+        content.setPadding(dp(16), dp(10), dp(16), dp(5))
+        val active = getEnabledToolbarKeys(ime.prefs()).toMutableList()
+        val bar = strip.findViewById<LinearLayout>(R.id.toolbar)
+        fun save() {
+            val all = defaultToolbarPref.split(Separators.ENTRY).map { it.substringBefore(Separators.KV) }
+            val enabled = active.map { it.name }
+            val ordered = (enabled + all).distinct()
+            ime.prefs().edit { putString(Settings.PREF_TOOLBAR_KEYS, ordered.joinToString(Separators.ENTRY) {
+                it + Separators.KV + (it in enabled)
+            }) }
+            strip.rebuildToolbar()
+        }
+        var ghost: TextView? = null
+        fun removeGhost() {
+            ghost?.let { (anchor.rootView as? android.view.ViewGroup)?.overlay?.remove(it) }
+            ghost = null
+        }
+        fun draggable(view: View, key: ToolbarKey, inBar: Boolean) {
+            var startX = 0f
+            var startY = 0f
+            view.setOnTouchListener { v, event ->
+                val x = event.rawX
+                val y = event.rawY
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        startX = x; startY = y
+                        v.parent.requestDisallowInterceptTouchEvent(true)
+                        v.isPressed = true
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        if (ghost == null && kotlin.math.hypot(x - startX, y - startY) > ViewConfiguration.get(ime).scaledTouchSlop) {
+                            val root = anchor.rootView as? android.view.ViewGroup ?: return@setOnTouchListener false
+                            val source = createToolbarKey(ime, key)
+                            ghost = button(source.contentDescription.toString(), active = true, pill = true) {}.also {
+                                it.measure(View.MeasureSpec.makeMeasureSpec(dp(120), View.MeasureSpec.EXACTLY),
+                                    View.MeasureSpec.makeMeasureSpec(dp(42), View.MeasureSpec.EXACTLY))
+                                it.layout(0, 0, it.measuredWidth, it.measuredHeight)
+                                it.alpha = .9f
+                                root.overlay.add(it)
+                            }
+                            v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                        }
+                        val origin = IntArray(2)
+                        anchor.rootView.getLocationOnScreen(origin)
+                        ghost?.translationX = x - origin[0] - dp(60)
+                        ghost?.translationY = y - origin[1] - dp(32)
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        v.isPressed = false
+                        v.parent?.requestDisallowInterceptTouchEvent(false)
+                        val dragged = ghost != null
+                        removeGhost()
+                        if (event.actionMasked == MotionEvent.ACTION_UP && !dragged) v.performClick()
+                        else if (event.actionMasked == MotionEvent.ACTION_UP) {
+                            val bounds = android.graphics.Rect()
+                            val pos = IntArray(2)
+                            strip.getLocationOnScreen(pos)
+                            bounds.set(pos[0], pos[1], pos[0] + strip.width, pos[1] + strip.height)
+                            var changed = false
+                            if (bounds.contains(x.toInt(), y.toInt())) {
+                                bar.getLocationOnScreen(pos)
+                                val target = (0 until bar.childCount).firstOrNull {
+                                    val child = bar.getChildAt(it)
+                                    x - pos[0] < child.left + child.width / 2f
+                                } ?: active.size
+                                val old = active.indexOf(key)
+                                active.remove(key)
+                                active.add((if (old in 0 until target) target - 1 else target).coerceIn(0, active.size), key)
+                                changed = true
+                            } else if (inBar) {
+                                content.getLocationOnScreen(pos)
+                                bounds.set(pos[0], pos[1], pos[0]+content.width, pos[1]+content.height)
+                                if (bounds.contains(x.toInt(), y.toInt())) changed = active.remove(key)
+                            }
+                            if (changed) { save(); menu(anchor, second, true) }
+                        }
+                    }
+                }
+                true
+            }
+        }
+        fun bindBar() {
+            for (i in 0 until bar.childCount) {
+                val view = bar.getChildAt(i)
+                val key = view.tag as? ToolbarKey ?: continue
+                draggable(view, key, true)
+                view.setOnClickListener { active.remove(key); save(); menu(anchor, second, true) }
+            }
+        }
+        if (editMode) {
+            bindBar()
+            endEditing = { removeGhost(); strip.rebuildToolbar() }
+        }
+        for (pair in pages[if (second) 1 else 0].chunked(2)) content.cell(row().apply {
+            for (key in pair) {
+                val source = createToolbarKey(ime, key)
+                val tile = button(source.contentDescription.toString(), pill = true) {
+                    if (editMode) {
+                        if (!active.remove(key)) active.add(key)
+                        save(); bindBar()
+                    } else if (!openMenuTool(key, anchor)) { close(); send(getCodeForToolbarKey(key)) }
+                }
+                val glyph = source.drawable?.mutate()
+                glyph?.setBounds(0, 0, dp(22), dp(22))
+                glyph?.setTint(colors.get(ColorType.KEY_TEXT))
+                val arrow = ime.getDrawable(R.drawable.ic_arrow_right_rounded)?.mutate()
+                arrow?.setTint(colors.get(ColorType.KEY_TEXT))
+                arrow?.setBounds(0, 0, dp(17), dp(17))
+                tile.setCompoundDrawablesRelative(glyph, null, arrow, null)
+                tile.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                tile.compoundDrawablePadding = dp(9)
+                tile.setPadding(dp(14), 0, dp(12), 0)
+                if (editMode) { tile.contentDescription = source.contentDescription; draggable(tile, key, false) }
+                cell(tile)
+            }
+        })
         val footer = FrameLayout(ime)
-        footer.addView(button(if (second) "○  ●" else "●  ○") { menu(anchor, !second) }.apply {
+        footer.addView(button(if (second) "○  ●" else "●  ○") { menu(anchor, !second, editMode) }.apply {
             contentDescription = label("切换工具页", "Switch tools page")
             background = null
             textSize = 10f
         }, FrameLayout.LayoutParams(dp(82), -1, Gravity.CENTER))
         val edit = android.widget.ImageButton(ime).apply {
-            contentDescription = label("编辑工具栏", "Edit toolbar")
-            setImageResource(R.drawable.ic_edit)
+            contentDescription = if (editMode) label("完成", "Done") else label("编辑工具栏", "Edit toolbar")
+            setImageResource(if (editMode) R.drawable.ic_tools_done else R.drawable.ic_tools_pencil)
             setColorFilter(colors.get(ColorType.KEY_TEXT))
             setPadding(dp(4), dp(4), dp(4), dp(4))
             background = GradientDrawable().apply {
@@ -153,15 +287,41 @@ class KeyboardToolPanel(private val ime: LatinIME) {
                 setColor(android.graphics.Color.TRANSPARENT)
                 setStroke(dp(1), this@KeyboardToolPanel.colors.get(ColorType.SUGGESTED_WORD))
             }
-            setOnClickListener { settings(SettingsDestination.Toolbar) }
+            setOnClickListener { menu(anchor, second, !editMode) }
         }
+        if (editMode) footer.addView(TextView(ime).apply {
+            text = label("长按拖动工具", "Drag tools to reorder")
+            textSize = 12f
+            gravity = Gravity.CENTER_VERTICAL
+            setTextColor(colors.get(ColorType.KEY_TEXT))
+        }, FrameLayout.LayoutParams(-2, -1, Gravity.START))
         footer.addView(edit, FrameLayout.LayoutParams(dp(60), dp(26), Gravity.END or Gravity.CENTER_VERTICAL))
         content.addView(footer, -1, dp(32))
     }
 
     private fun handwriting(anchor: View) {
         val content = show(anchor) ?: return
-        content.addView(HandwritingPad(ime, ime::onTextInput, { close() }), -1, -1)
+        ime.setToolsExpanded(false)
+        val container = host ?: return
+        val strip = anchor.rootView.findViewById<SuggestionStripView>(R.id.suggestion_strip_view)
+        val normalHeight = content.layoutParams.height
+        val wrapper = container.findViewById<View>(R.id.keyboard_view_wrapper)
+        val originalAlpha = wrapper.alpha
+        val hostHeight = container.layoutParams.height
+        val bottom = (container.height - normalHeight).coerceAtLeast(0)
+        content.setPadding(dp(2), 0, dp(2), 0)
+        restorePanelSize = {
+            wrapper.alpha = originalAlpha
+            container.layoutParams = container.layoutParams.apply { height = hostHeight }
+            strip.closeCandidatePanel()
+            ime.setNeutralSuggestionStrip()
+        }
+        content.addView(HandwritingPad(ime, strip, { full ->
+            wrapper.alpha = if (full) 0f else originalAlpha
+            val height = if (full) dp(104) else normalHeight
+            content.layoutParams = content.layoutParams.apply { this.height = height }
+            container.layoutParams = container.layoutParams.apply { this.height = if (full) height + bottom else hostHeight }
+        }, { close() }), -1, -1)
     }
 
     private fun editing(anchor: View) {

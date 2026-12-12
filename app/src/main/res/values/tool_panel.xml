@@ -16,4 +16,16 @@
     <string name="voice_release_discard">Release to discard</string>
     <string name="voice_inserted">Voice text inserted</string>
     <string name="voice_undo">Undo</string>
+    <string name="expand_candidates">More candidates</string>
+    <string name="collapse_candidates">Collapse candidates</string>
+    <string name="theme">Theme</string>
+    <string name="ime_picker">Switch keyboard</string>
+    <string name="handwriting">Handwriting</string>
+    <string name="text_editing">Text editing</string>
+    <string name="symbols">Symbols</string>
+    <string name="languages">Languages</string>
+    <string name="toolbar_settings">Toolbar settings</string>
+    <string name="preferences">Preferences</string>
+    <string name="handwriting_full">Full-screen handwriting</string>
+    <string name="handwriting_half">Half-screen handwriting</string>
 </resources>

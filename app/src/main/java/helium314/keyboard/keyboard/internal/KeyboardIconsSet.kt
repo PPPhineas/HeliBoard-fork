@@ -141,6 +141,14 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.AUTOCORRECT -> R.drawable.ic_autocorrect
                     ToolbarKey.CLEAR_CLIPBOARD -> R.drawable.sym_keyboard_clear_clipboard_holo
                     ToolbarKey.CLOSE_HISTORY -> R.drawable.ic_close
+                    ToolbarKey.THEME -> R.drawable.ic_settings_appearance
+                    ToolbarKey.IME_PICKER -> R.drawable.ic_settings_languages
+                    ToolbarKey.HANDWRITING -> R.drawable.ic_edit
+                    ToolbarKey.TEXT_EDITING -> R.drawable.ic_panel_edit_text
+                    ToolbarKey.SYMBOLS -> R.drawable.ic_emoji_symbols_rounded
+                    ToolbarKey.LANGUAGES -> R.drawable.ic_settings_languages
+                    ToolbarKey.TOOLBAR_SETTINGS -> R.drawable.ic_settings_toolbar
+                    ToolbarKey.PREFERENCES -> R.drawable.ic_settings_preferences
                     ToolbarKey.TRANSLATE -> R.drawable.ic_panel_translate
                     ToolbarKey.EMOJI -> R.drawable.sym_keyboard_smiley_holo
                     ToolbarKey.LEFT -> R.drawable.ic_dpad_left
@@ -205,6 +213,14 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.AUTOCORRECT -> R.drawable.ic_autocorrect
                     ToolbarKey.CLEAR_CLIPBOARD -> R.drawable.sym_keyboard_clear_clipboard_lxx
                     ToolbarKey.CLOSE_HISTORY -> R.drawable.ic_close
+                    ToolbarKey.THEME -> R.drawable.ic_settings_appearance
+                    ToolbarKey.IME_PICKER -> R.drawable.ic_settings_languages
+                    ToolbarKey.HANDWRITING -> R.drawable.ic_edit
+                    ToolbarKey.TEXT_EDITING -> R.drawable.ic_panel_edit_text
+                    ToolbarKey.SYMBOLS -> R.drawable.ic_emoji_symbols_rounded
+                    ToolbarKey.LANGUAGES -> R.drawable.ic_settings_languages
+                    ToolbarKey.TOOLBAR_SETTINGS -> R.drawable.ic_settings_toolbar
+                    ToolbarKey.PREFERENCES -> R.drawable.ic_settings_preferences
                     ToolbarKey.TRANSLATE -> R.drawable.ic_panel_translate
                     ToolbarKey.EMOJI -> R.drawable.sym_keyboard_smiley_lxx
                     ToolbarKey.LEFT -> R.drawable.ic_dpad_left
@@ -269,6 +285,14 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.AUTOCORRECT -> R.drawable.ic_autocorrect_rounded
                     ToolbarKey.CLEAR_CLIPBOARD -> R.drawable.sym_keyboard_clear_clipboard_rounded
                     ToolbarKey.CLOSE_HISTORY -> R.drawable.ic_close_rounded
+                    ToolbarKey.THEME -> R.drawable.ic_settings_appearance
+                    ToolbarKey.IME_PICKER -> R.drawable.ic_settings_languages
+                    ToolbarKey.HANDWRITING -> R.drawable.ic_edit
+                    ToolbarKey.TEXT_EDITING -> R.drawable.ic_panel_edit_text
+                    ToolbarKey.SYMBOLS -> R.drawable.ic_emoji_symbols_rounded
+                    ToolbarKey.LANGUAGES -> R.drawable.ic_settings_languages
+                    ToolbarKey.TOOLBAR_SETTINGS -> R.drawable.ic_settings_toolbar
+                    ToolbarKey.PREFERENCES -> R.drawable.ic_settings_preferences
                     ToolbarKey.TRANSLATE -> R.drawable.ic_panel_translate
                     ToolbarKey.EMOJI -> R.drawable.sym_keyboard_smiley_rounded
                     ToolbarKey.LEFT -> R.drawable.ic_dpad_left_rounded

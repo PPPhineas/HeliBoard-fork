@@ -82,6 +82,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         fun removeSuggestion(word: String?)
         fun removeExternalSuggestions()
         fun onSwipeDownOnToolbar()
+        fun openMenuTool(key: ToolbarKey): Boolean
         fun toggleKeyboardTools()
     }
 
@@ -122,7 +123,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     private val suggestionsStrip: ViewGroup = findViewById(R.id.suggestions_strip)
     private val toolbarExpandKey = findViewById<ImageButton>(R.id.suggestions_strip_toolbar_key)
     private val incognitoIcon = KeyboardIconsSet.instance.getNewDrawable(ToolbarKey.INCOGNITO.name, context)
-    private val toolbarArrowIcon = KeyboardIconsSet.instance.getNewDrawable(KeyboardIconsSet.NAME_TOOLBAR_KEY, context)
+    private val toolbarArrowIcon = context.getDrawable(R.drawable.ic_toolbar_grid)?.mutate()
     private val defaultToolbarBackground: Drawable = toolbarExpandKey.background
     private val enabledToolKeyBackground = GradientDrawable()
     private var direction = 1 // 1 if LTR, -1 if RTL
@@ -131,6 +132,17 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         resources.getDimensionPixelSize(R.dimen.config_suggestions_strip_edge_key_width),
         LinearLayout.LayoutParams.MATCH_PARENT
     )
+
+    private var candidatePanel: android.widget.ScrollView? = null
+    private var externalCandidates = false
+    private val moreButton by lazy {
+        ImageButton(context).apply {
+            setImageResource(R.drawable.ic_candidate_expand)
+            setColorFilter(Settings.getValues().mColors.get(ColorType.KEY_TEXT))
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            contentDescription = context.getString(R.string.expand_candidates)
+        }
+    }
 
     init {
         val colors = Settings.getValues().mColors
@@ -156,6 +168,21 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             setToolbarVisibility(true)
         }
 
+        rebuildToolbar()
+        toolbarContainer.doOnNextLayout {
+            // set min with of the toolbar so the weight of the toolbar keys actually does something
+            // todo: results in requestLayout() improperly called by android.widget.LinearLayout during layout: running second layout pass
+            toolbar.minimumWidth = toolbarContainer.width
+        }
+
+        updateKeys()
+    }
+
+    fun rebuildToolbar() {
+        findViewById<LinearLayout>(R.id.suggestions_strip_wrapper).layoutTransition = null
+        toolbar.removeAllViews()
+        pinnedKeys.removeAllViews()
+        val colors = Settings.getValues().mColors
         // toolbar keys setup (no need to hide them any more when locked, because then suggestion strip is gone anyway
         for (key in getEnabledToolbarKeys(context.prefs())) {
             val button = createToolbarKey(context, key)
@@ -163,7 +190,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             setupKey(button, colors)
             toolbar.addView(button)
         }
-        for (pinnedKey in getPinnedToolbarKeys(context.prefs())) {
+        for (pinnedKey in getPinnedToolbarKeys(context.prefs()).filterNot { it == ToolbarKey.EMOJI }) {
             val button = createToolbarKey(context, pinnedKey)
             button.layoutParams = toolbarKeyLayoutParams
             setupKey(button, colors)
@@ -172,13 +199,86 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             if (pinnedKeyInToolbar != null && Settings.getValues().mQuickPinToolbarKeys)
                 pinnedKeyInToolbar.background = enabledToolKeyBackground
         }
-        toolbarContainer.doOnNextLayout {
-            // set min with of the toolbar so the weight of the toolbar keys actually does something
-            // todo: results in requestLayout() improperly called by android.widget.LinearLayout during layout: running second layout pass
-            toolbar.minimumWidth = toolbarContainer.width
-        }
+    }
 
-        updateKeys()
+    fun closeCandidatePanel(): Boolean {
+        val panel = candidatePanel ?: return false
+        (panel.parent as? ViewGroup)?.removeView(panel)
+        candidatePanel = null
+        moreButton.rotation = 0f
+        moreButton.contentDescription = context.getString(R.string.expand_candidates)
+        return true
+    }
+
+    private fun toggleCandidatePanel(labels: List<String>, choose: (Int) -> Unit) {
+        if (closeCandidatePanel()) return
+        val host = rootView.findViewById<android.widget.FrameLayout>(R.id.keyboard_panel_host) ?: return
+        val grid = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val ink = Settings.getValues().mColors
+        val margin = 6.dpToPx(resources)
+        var row = LinearLayout(context)
+        grid.addView(row)
+        var occupied = 0
+        for ((i, label) in labels.withIndex()) {
+            val cell = TextView(context).apply {
+                text = label
+                textSize = 18f
+                gravity = android.view.Gravity.CENTER
+                setTextColor(ink.get(ColorType.SUGGESTED_WORD))
+                setSingleLine()
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setOnClickListener { closeCandidatePanel(); choose(i) }
+            }
+            val width = (cell.paint.measureText(label).toInt() + 2 * margin + 16.dpToPx(resources))
+                .coerceIn(44.dpToPx(resources), host.width.coerceAtLeast(44.dpToPx(resources)))
+            if (occupied > 0 && occupied + width > host.width) {
+                row = LinearLayout(context)
+                grid.addView(row)
+                occupied = 0
+            }
+            row.addView(cell, width, 46.dpToPx(resources))
+            occupied += width
+        }
+        val panel = android.widget.ScrollView(context).apply {
+            isClickable = true
+            setBackgroundColor(ink.get(ColorType.STRIP_BACKGROUND))
+            addView(grid)
+        }
+        val keyboard = host.findViewById<helium314.keyboard.keyboard.MainKeyboardView>(R.id.keyboard_view)
+        val keyBottom = keyboard?.keyboard?.mKeyAreaBottom?.plus(keyboard.paddingTop + keyboard.top) ?: host.height
+        host.addView(panel, android.widget.FrameLayout.LayoutParams(-1, minOf(keyBottom, host.height)))
+        candidatePanel = panel
+        moreButton.rotation = 180f
+        moreButton.contentDescription = context.getString(R.string.collapse_candidates)
+    }
+
+    private fun attachCandidateButton(labels: List<String>, choose: (Int) -> Unit) {
+        val wrapper = findViewById<LinearLayout>(R.id.suggestions_strip_wrapper)
+        if (moreButton.parent == null) wrapper.addView(moreButton, 40.dpToPx(resources), -1)
+        moreButton.setOnClickListener { toggleCandidatePanel(labels, choose) }
+        moreButton.isVisible = !toolbarContainer.isVisible
+        pinnedKeys.isVisible = false
+    }
+
+    fun setCandidateList(labels: List<String>, choose: (Int) -> Unit) {
+        val scroll = android.widget.HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false }
+        val row = LinearLayout(context)
+        val padding = 14.dpToPx(resources)
+        for ((index, label) in labels.withIndex()) row.addView(TextView(context).apply {
+            text = label
+            textSize = 18f
+            gravity = android.view.Gravity.CENTER
+            typeface = helium314.keyboard.keyboard.KeyboardTypeface.keyLabel(label, android.graphics.Typeface.DEFAULT)
+            setTextColor(Settings.getValues().mColors.get(ColorType.SUGGESTED_WORD))
+            setPadding(padding, 0, padding, 0)
+            setOnClickListener { choose(index) }
+        }, -2, -1)
+        scroll.addView(row)
+        scroll.layoutParams = LinearLayout.LayoutParams(-1, -1)
+        setExternalSuggestionView(scroll, false)
+        externalCandidates = true
+        setToolbarVisibility(false)
+        attachCandidateButton(labels, choose)
     }
 
     private lateinit var listener: Listener
@@ -231,7 +331,9 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
 
     fun setToolbarVisibility(toolbarVisible: Boolean) {
         if (toolsExpanded && !toolbarVisible) return
-        pinnedKeys.isVisible = !toolbarVisible
+        if (toolbarVisible) closeCandidatePanel()
+        if (moreButton.parent != null) moreButton.isVisible = !toolbarVisible
+        pinnedKeys.isVisible = !toolbarVisible && moreButton.parent == null && !externalCandidates
         suggestionsStrip.isVisible = !toolbarVisible
         toolbarContainer.isVisible = toolbarVisible
 
@@ -253,6 +355,13 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         )
         isExternalSuggestionVisible = false
         updateKeys()
+        if (!suggestions.isEmpty && !suggestions.isPunctuationSuggestions) {
+            externalCandidates = true
+            pinnedKeys.isVisible = false
+            if (suggestions.size() <= startIndexOfMoreSuggestions) return
+            val labels = List(suggestions.size()) { suggestions.getWord(it) }
+            attachCandidateButton(labels) { listener.pickSuggestionManually(suggestions.getInfo(it)) }
+        }
     }
 
     fun setExternalSuggestionView(view: View?, addCloseButton: Boolean) {
@@ -306,6 +415,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     }
 
     override fun onDetachedFromWindow() {
+        closeCandidatePanel()
         super.onDetachedFromWindow()
         dismissMoreSuggestionsPanel()
     }
@@ -320,14 +430,30 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         return true
     }
 
+    private var candidateDownX = 0f
+    private var candidateDownY = 0f
+    private var pullingCandidates = false
+
     override fun onInterceptTouchEvent(motionEvent: MotionEvent): Boolean {
-        // Detecting sliding up finger to show MoreSuggestionsView.
+        if (motionEvent.actionMasked == MotionEvent.ACTION_DOWN) {
+            candidateDownX = motionEvent.x
+            candidateDownY = motionEvent.y
+            pullingCandidates = false
+        } else if (motionEvent.actionMasked == MotionEvent.ACTION_MOVE && moreButton.parent != null &&
+            moreButton.isShown && candidatePanel == null) {
+            val dy = motionEvent.y - candidateDownY
+            if (dy > android.view.ViewConfiguration.get(context).scaledTouchSlop && dy > abs(motionEvent.x - candidateDownX)) {
+                pullingCandidates = true
+                moreButton.performClick()
+                return true
+            }
+        }
         return moreSuggestionsView.shouldInterceptTouchEvent(motionEvent)
     }
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(motionEvent: MotionEvent): Boolean {
-        moreSuggestionsView.touchEvent(motionEvent)
+        if (!pullingCandidates) moreSuggestionsView.touchEvent(motionEvent)
         return true
     }
 
@@ -335,6 +461,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         AudioAndHapticFeedbackManager.getInstance().performHapticAndAudioFeedback(KeyCode.NOT_SPECIFIED, this, HapticEvent.KEY_PRESS)
         val tag = view.tag
         if (tag is ToolbarKey) {
+            if (listener.openMenuTool(tag)) return
             val code = getCodeForToolbarKey(tag)
             if (code != KeyCode.UNSPECIFIED) {
                 Log.d(TAG, "click toolbar key $tag")
@@ -490,6 +617,9 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     }
 
     private fun clear() {
+        closeCandidatePanel()
+        externalCandidates = false
+        (moreButton.parent as? ViewGroup)?.removeView(moreButton)
         suggestionsStrip.removeAllViews()
         if (DEBUG_SUGGESTIONS) removeAllDebugInfoViews()
         if (!toolbarContainer.isVisible)
@@ -531,6 +661,11 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         val settingsValues = Settings.getValues()
 
         val toolbarIsExpandable = settingsValues.mToolbarMode == ToolbarMode.EXPANDABLE
+        toolbarExpandKey.background = if (toolsExpanded) GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(settingsValues.mColors.get(ColorType.FUNCTIONAL_KEY_BACKGROUND))
+        } else null
+        toolbarExpandKey.setColorFilter(settingsValues.mColors.get(ColorType.TOOL_BAR_KEY))
         toolbarExpandKey.contentDescription = context.getString(if (toolsExpanded) R.string.close_keyboard_tools else R.string.keyboard_tools)
         if (toolsExpanded) {
             toolbarExpandKey.setImageResource(R.drawable.ic_close_rounded)
@@ -544,7 +679,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         }
 
         toolbarExpandKey.setOnClickListener(if (!toolbarIsExpandable) null else this)
-        pinnedKeys.visibility = suggestionsStrip.visibility
+        pinnedKeys.isVisible = suggestionsStrip.isVisible && moreButton.parent == null && !externalCandidates
         isExternalSuggestionVisible = false
     }
 

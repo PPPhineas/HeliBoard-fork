@@ -122,26 +122,7 @@ class PinyinInput {
         val matches = dict.candidates(spelling)
         choices = (matches.take(3) + alternatives + matches.drop(3)).distinctBy { it.text }
         connection.setComposingText(spelling, 1)
-        val context = strip.context
-        val scroll = HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false }
-        val row = LinearLayout(context)
-        val padding = (14 * context.resources.displayMetrics.density).roundToInt()
-        for (choice in choices + PinyinChoice(spelling, spelling.length)) {
-            val button = TextView(context).apply {
-                text = choice.text
-                typeface = helium314.keyboard.keyboard.KeyboardTypeface.keyLabel(choice.text, android.graphics.Typeface.DEFAULT)
-                textSize = 18f
-                gravity = Gravity.CENTER
-                setPadding(padding, 0, padding, 0)
-                setTextColor(Settings.getValues().mColors.get(ColorType.SUGGESTED_WORD))
-                isFocusable = true
-                setOnClickListener { choose(choice, connection, strip, onDone) }
-            }
-            row.addView(button, LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT)
-        }
-        scroll.addView(row, LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT)
-        scroll.layoutParams = LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
-        strip.setExternalSuggestionView(scroll, false)
-        strip.setToolbarVisibility(false)
+        val options = choices + PinyinChoice(spelling, spelling.length)
+        strip.setCandidateList(options.map { it.text }) { choose(options[it], connection, strip, onDone) }
     }
 }

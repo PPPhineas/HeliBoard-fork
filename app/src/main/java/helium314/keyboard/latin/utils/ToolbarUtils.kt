@@ -58,6 +58,7 @@ private fun setToolbarButtonActivatedState(button: ImageButton) {
 }
 
 fun getCodeForToolbarKey(key: ToolbarKey) = Settings.getInstance().getCustomToolbarKeyCode(key) ?: when (key) {
+    THEME, IME_PICKER, HANDWRITING, TEXT_EDITING, SYMBOLS, LANGUAGES, TOOLBAR_SETTINGS, PREFERENCES -> KeyCode.UNSPECIFIED
     TRANSLATE -> KeyCode.TRANSLATE_SELECTION
     VOICE -> KeyCode.VOICE_INPUT
     CLIPBOARD -> KeyCode.CLIPBOARD
@@ -115,6 +116,7 @@ fun getCodeForToolbarKeyLongClick(key: ToolbarKey) = Settings.getInstance().getC
 
 // names need to be aligned with resources strings (using lowercase of key.name)
 enum class ToolbarKey {
+    THEME, IME_PICKER, HANDWRITING, TEXT_EDITING, SYMBOLS, LANGUAGES, TOOLBAR_SETTINGS, PREFERENCES,
     TRANSLATE, VOICE, CLIPBOARD, NUMPAD, UNDO, REDO, SETTINGS, SELECT_ALL, SELECT_WORD, COPY, CUT, PASTE, ONE_HANDED, FLOATING, SPLIT,
     INCOGNITO, AUTOCORRECT, CLEAR_CLIPBOARD, CLOSE_HISTORY, EMOJI, LEFT, RIGHT, UP, DOWN, WORD_LEFT, WORD_RIGHT,
     PAGE_UP, PAGE_DOWN, FULL_LEFT, FULL_RIGHT, PAGE_START, PAGE_END, BACKGROUND_GATHERING
@@ -136,7 +138,7 @@ val defaultToolbarPref by lazy {
 }
 
 val defaultPinnedToolbarPref = entries.filterNot { it in retiredKeys || it == CLOSE_HISTORY }.joinToString(Separators.ENTRY) {
-    it.name + Separators.KV + (it == EMOJI)
+    it.name + Separators.KV + false
 }
 
 val defaultClipboardToolbarPref by lazy {

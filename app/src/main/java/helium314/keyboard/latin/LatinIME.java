@@ -144,8 +144,16 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void toggleKeyboardTools() {
-        mPinyin.finish(mInputLogic.mConnection);
+        if (mPinyin.getActive()) {
+            mPinyin.finish(mInputLogic.mConnection);
+            setNeutralSuggestionStrip();
+        }
         mTools.toggle(mSuggestionStripView);
+    }
+
+    @Override
+    public boolean openMenuTool(helium314.keyboard.latin.utils.ToolbarKey key) {
+        return mTools.openMenuTool(key, mSuggestionStripView);
     }
 
     public void setToolsExpanded(boolean open) {
@@ -1233,7 +1241,8 @@ public class LatinIME extends InputMethodService implements
             return;
         }
         final int stripHeight = mKeyboardSwitcher.isShowingStripContainer() ? mKeyboardSwitcher.getStripContainer().getHeight() : 0;
-        int visibleTopY = inputHeight - visibleKeyboardView.getHeight() - stripHeight;
+        final View keyboardHost = mInputView.findViewById(R.id.keyboard_panel_host);
+        int visibleTopY = inputHeight - (keyboardHost == null ? visibleKeyboardView.getHeight() : keyboardHost.getHeight()) - stripHeight;
         if (Settings.getValues().mIsFloatingKeyboard)
             visibleTopY = getResources().getDisplayMetrics().heightPixels;
 
@@ -1787,7 +1796,7 @@ public class LatinIME extends InputMethodService implements
     // Hooks for hardware keyboard
     @Override
     public boolean onKeyDown(final int keyCode, final KeyEvent keyEvent) {
-        if (keyCode == KeyEvent.KEYCODE_BACK && mTools.close()) return true;
+        if (keyCode == KeyEvent.KEYCODE_BACK && ((mSuggestionStripView != null && mSuggestionStripView.closeCandidatePanel()) || mTools.close())) return true;
         if (mKeyboardActionListener.onKeyDown(keyCode, keyEvent))
             return true;
         return super.onKeyDown(keyCode, keyEvent);
