@@ -16,10 +16,7 @@
     <string name="voice_release_discard">松开撤回本次语音</string>
     <string name="voice_release_insert">松开转写到输入框</string>
     <string name="voice_undo">撤销</string>
-    <string name="clipboard_screenshots">最近截屏</string>
     <string name="clipboard_choose_screenshots">选择截屏文件夹</string>
-    <string name="clipboard_change_screenshots">更换文件夹</string>
-    <string name="clipboard_no_screenshots">暂无截屏</string>
     <string name="clipboard_screenshot_folder_error">无法读取截屏，请重新选择文件夹</string>
     <string name="expand_candidates">展开更多候选</string>
     <string name="collapse_candidates">收起候选</string>
@@ -36,4 +33,14 @@
     <string name="handwriting_downloading">正在下载中文手写模型…</string>
     <string name="handwriting_download_failed">手写模型加载失败，点按重试</string>
     <string name="handwriting_recognition_failed">识别失败，点按重试</string>
+    <string name="clipboard_title">剪贴板</string>
+    <string name="clipboard_section_recent">最近</string>
+    <string name="clipboard_section_pinned">已固定</string>
+    <string name="clipboard_section_tips">提示</string>
+    <string name="clipboard_tip_paste">点按一项即可将内容粘贴到输入框。</string>
+    <string name="clipboard_tip_pin">长按一项即可将它固定在剪贴板中。</string>
+    <string name="clipboard_edit">编辑剪贴板</string>
+    <string name="clipboard_toggle_pin">固定或取消固定</string>
+    <string name="clipboard_delete_selected">删除所选</string>
+    <string name="clipboard_selected">已选 %1$d 项</string>
 </resources>

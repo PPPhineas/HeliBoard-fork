@@ -1,42 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    SPDX-License-Identifier: GPL-3.0-only
--->
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
 <helium314.keyboard.keyboard.clipboard.ClipboardHistoryView
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_gravity="bottom"
-    android:orientation="vertical"
-    android:visibility="gone"
-    android:background="@android:color/transparent"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_gravity="bottom" android:orientation="vertical" android:visibility="gone"
     style="?attr/clipboardHistoryViewStyle">
-
-    <TextView android:id="@+id/clipboard_recent_title" android:layout_width="match_parent"
-        android:layout_height="28dp" android:gravity="center_vertical" android:paddingStart="12dp"
-        android:textSize="13sp" />
-
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
-
-        <TextView
-            android:id="@+id/clipboard_empty_view"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:visibility="invisible"
-            android:text="¯\\_(ツ)_/¯"
-            tools:ignore="HardcodedText" />
-
-        <helium314.keyboard.keyboard.clipboard.ClipboardHistoryRecyclerView
-            android:id="@+id/clipboard_list"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical"/>
-
-    </FrameLayout>
-
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/clipboard_list"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:paddingStart="2dp" android:paddingEnd="2dp" android:clipToPadding="false" />
 </helium314.keyboard.keyboard.clipboard.ClipboardHistoryView>

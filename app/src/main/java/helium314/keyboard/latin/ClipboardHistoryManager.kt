@@ -133,6 +133,8 @@ class ClipboardHistoryManager(
     }
 
     fun clearHistory() {
+        latinIME.prefs().edit().putLong(helium314.keyboard.keyboard.clipboard.ClipboardHistoryView.SCREENSHOTS_CLEARED_AT,
+            System.currentTimeMillis()).apply()
         clipboardDao?.clearNonPinned()
         ClipboardManagerCompat.clearPrimaryClip(clipboardManager)
         removeClipboardSuggestion()

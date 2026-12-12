@@ -2,6 +2,8 @@
 package helium314.keyboard.settings.screens
 
 import android.content.Context
+import android.content.Intent
+import helium314.keyboard.keyboard.clipboard.ScreenshotFolderActivity
 import helium314.keyboard.latin.voice.VoiceSetupActivity
 import helium314.keyboard.settings.preferences.Preference
 import android.media.AudioManager
@@ -86,6 +88,7 @@ fun PreferencesScreen(
         Settings.PREF_REMOVE_REDUNDANT_POPUPS,
         R.string.settings_category_clipboard_history,
         Settings.PREF_ENABLE_CLIPBOARD_HISTORY,
+        if (clipboardHistoryEnabled) ScreenshotFolderActivity.FOLDER else null,
         if (clipboardHistoryEnabled) Settings.PREF_CLIPBOARD_HISTORY_RETENTION_TIME else null,
         if (clipboardHistoryEnabled) Settings.PREF_CLIPBOARD_HISTORY_PINNED_FIRST else null,
         if (clipboardHistoryEnabled) Settings.PREF_CLIPBOARD_USE_FILES else null,
@@ -101,6 +104,12 @@ fun PreferencesScreen(
 }
 
 fun createPreferencesSettings(context: Context) = listOf(
+    Setting(context, ScreenshotFolderActivity.FOLDER, R.string.clipboard_choose_screenshots) {
+        val ctx = LocalContext.current
+        Preference(stringResource(R.string.clipboard_choose_screenshots), onClick = {
+            ctx.startActivity(Intent(ctx, ScreenshotFolderActivity::class.java))
+        })
+    },
     Setting(context, Settings.PREF_SHOW_COMMA_KEY, R.string.comma_key) {
         SwitchPreference(it, true) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
     },

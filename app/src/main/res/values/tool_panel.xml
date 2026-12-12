@@ -16,10 +16,7 @@
     <string name="voice_release_discard">Release to discard</string>
     <string name="voice_release_insert">Release to insert transcription</string>
     <string name="voice_undo">Undo</string>
-    <string name="clipboard_screenshots">Recent screenshots</string>
     <string name="clipboard_choose_screenshots">Choose screenshots folder</string>
-    <string name="clipboard_change_screenshots">Change folder</string>
-    <string name="clipboard_no_screenshots">No screenshots yet</string>
     <string name="clipboard_screenshot_folder_error">Can’t read screenshots. Choose the folder again.</string>
     <string name="expand_candidates">More candidates</string>
     <string name="collapse_candidates">Collapse candidates</string>
@@ -36,4 +33,14 @@
     <string name="handwriting_downloading">Downloading Chinese handwriting model…</string>
     <string name="handwriting_download_failed">Couldn’t load the handwriting model. Tap to retry.</string>
     <string name="handwriting_recognition_failed">Recognition failed. Tap to retry.</string>
+    <string name="clipboard_title">Clipboard</string>
+    <string name="clipboard_section_recent">Recent</string>
+    <string name="clipboard_section_pinned">Pinned</string>
+    <string name="clipboard_section_tips">Tips</string>
+    <string name="clipboard_tip_paste">Tap an item to paste it into the current field.</string>
+    <string name="clipboard_tip_pin">Touch and hold an item to pin it to the clipboard.</string>
+    <string name="clipboard_edit">Edit clipboard</string>
+    <string name="clipboard_toggle_pin">Toggle pin</string>
+    <string name="clipboard_delete_selected">Delete selected</string>
+    <string name="clipboard_selected">%1$d selected</string>
 </resources>

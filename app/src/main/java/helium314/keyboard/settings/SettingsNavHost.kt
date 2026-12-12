@@ -87,7 +87,8 @@ fun SettingsNavHost(
         composable("clipboard_settings") {
             SearchSettingsScreen(onClickBack = ::goBack, title = androidx.compose.ui.res.stringResource(helium314.keyboard.latin.R.string.settings_category_clipboard_history),
                 settings = listOf(Settings.PREF_ENABLE_CLIPBOARD_HISTORY, Settings.PREF_CLIPBOARD_HISTORY_RETENTION_TIME,
-                    Settings.PREF_CLIPBOARD_HISTORY_PINNED_FIRST, Settings.PREF_CLIPBOARD_USE_FILES, Settings.PREF_CLIPBOARD_FILES_SIZE_LIMIT))
+                    Settings.PREF_CLIPBOARD_HISTORY_PINNED_FIRST, helium314.keyboard.keyboard.clipboard.ScreenshotFolderActivity.FOLDER,
+                    Settings.PREF_CLIPBOARD_USE_FILES, Settings.PREF_CLIPBOARD_FILES_SIZE_LIMIT))
         }
         composable("emoji_settings") {
             SearchSettingsScreen(onClickBack = ::goBack, title = androidx.compose.ui.res.stringResource(helium314.keyboard.latin.R.string.panel_emoji_media),

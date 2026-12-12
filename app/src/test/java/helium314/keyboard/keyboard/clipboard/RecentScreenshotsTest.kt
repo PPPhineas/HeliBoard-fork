@@ -5,6 +5,8 @@ import android.app.Application
 import android.database.MatrixCursor
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import helium314.keyboard.latin.ClipboardHistoryEntry
+import helium314.keyboard.latin.R
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -14,6 +16,28 @@ import kotlin.test.assertEquals
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class RecentScreenshotsTest {
+    @Test fun recentMixesScreenshotsAndTextByTimeBeforeTips() {
+        val uri = DocumentsContract.buildDocumentUri("test.documents", "screenshots/shot.png")
+        val photo = ClipboardRow.Photo(Screenshot(uri, "shot.png", "image/png", 20), false)
+        fun text(id: Long, time: Long) = ClipboardRow.Clip(ClipboardHistoryEntry(id, time, false, "example", null, null))
+        val older = text(1, 10)
+        val newer = text(2, 30)
+        val tip = ClipboardRow.Tip(R.string.clipboard_tip_pin, R.drawable.ic_clipboard_pin_rounded)
+        assertEquals(listOf(ClipboardRow.Heading(R.string.clipboard_section_recent), newer, photo, older,
+            ClipboardRow.Heading(R.string.clipboard_section_tips), tip), clipboardRows(listOf(older, photo, newer), true, listOf(tip)))
+    }
+
+    @Test fun pinnedScreenshotSurvivesTheEightRecentImageLimitAndTrashedFilesAreSkipped() {
+        val tree = DocumentsContract.buildTreeDocumentUri("test.documents", "screenshots")
+        val pinned = DocumentsContract.buildDocumentUriUsingTree(tree, "1").toString()
+        MatrixCursor(arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,
+            Document.COLUMN_MIME_TYPE, Document.COLUMN_LAST_MODIFIED)).use { cursor ->
+            for (time in 1..12) cursor.addRow(arrayOf<Any>(time.toString(), "$time.png", "image/png", time))
+            cursor.addRow(arrayOf<Any>("trash", ".trashed-old.png", "image/png", 20))
+            val photos = newestScreenshots(cursor, tree, setOf(pinned))
+            assertEquals((12 downTo 5).map { "$it.png" } + "1.png", photos.map { it.name })
+        }
+    }
     @Test fun newestImagesFromUnsortedFolderKeepTheirDocumentUris() {
         val tree = DocumentsContract.buildTreeDocumentUri("test.documents", "screenshots")
         MatrixCursor(arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,
