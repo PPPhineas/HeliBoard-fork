@@ -36,9 +36,8 @@ fun GestureTypingScreen(
         Log.v("irrelevant", "stupid way to trigger recomposition on preference change")
     val gestureFloatingPreviewEnabled = prefs.getBoolean(Settings.PREF_GESTURE_FLOATING_PREVIEW_TEXT, Defaults.PREF_GESTURE_FLOATING_PREVIEW_TEXT)
     val gestureEnabled = prefs.getBoolean(Settings.PREF_GESTURE_INPUT, Defaults.PREF_GESTURE_INPUT)
-    val items = if (!JniUtils.sHaveGestureLib && helium314.keyboard.latin.BuildConfig.BUILD_TYPE != "nouserlib")
-        listOf(helium314.keyboard.settings.SettingsWithoutKey.LOAD_GESTURE_LIB)
-    else listOf(
+    val items = listOf(
+        if (!JniUtils.sHaveGestureLib && helium314.keyboard.latin.BuildConfig.BUILD_TYPE != "nouserlib") helium314.keyboard.settings.SettingsWithoutKey.LOAD_GESTURE_LIB else null,
         Settings.PREF_GESTURE_INPUT,
         if (gestureEnabled)
             Settings.PREF_GESTURE_PREVIEW_TRAIL else null,

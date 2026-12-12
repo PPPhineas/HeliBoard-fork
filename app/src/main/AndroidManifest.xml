@@ -31,7 +31,6 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
             tools:targetApi="33">
 
         <!-- Services -->
-        <activity android:name=".PanelMediaPicker" android:exported="false" android:excludeFromRecents="true" />
         <service android:name="LatinIME"
                 android:label="@string/english_ime_name"
                 android:permission="android.permission.BIND_INPUT_METHOD"

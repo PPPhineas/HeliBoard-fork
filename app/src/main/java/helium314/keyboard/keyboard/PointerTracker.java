@@ -946,7 +946,7 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
         // see https://github.com/openboard-team/openboard/issues/411
         // delete swipe is excluded because it already has a distance threshold,
         // see https://github.com/openboard-team/openboard/pull/566
-        if (code != KeyCode.DELETE && SystemClock.elapsedRealtime() < mStartTime + fastTypingTimeout && sTypingTimeRecorder.isInFastTyping(eventTime))
+        if (code != Constants.CODE_SPACE && code != KeyCode.DELETE && SystemClock.elapsedRealtime() < mStartTime + fastTypingTimeout && sTypingTimeRecorder.isInFastTyping(eventTime))
             return;
         if (code == Constants.CODE_SPACE) {
             int dX = x - mStartX;
@@ -1161,10 +1161,14 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
         if (key == null) {
             return;
         }
+        if (mInHorizontalSwipe || mInVerticalSwipe) return;
         sListener.onLongPressKey(key.getCode());
         if (key.getCode() == Constants.CODE_SPACE && !Settings.getValues().mSpaceForLangChange
                 && sListener.onCustomRequest(KeyboardActionListener.CustomAction.START_HELD_VOICE)) {
             mHoldingVoice = true;
+            // The voice panel consumes UP, so release the swipe latch here.
+            mKeySwipeAllowed = false;
+            sInKeySwipe = false;
             cancelKeyTracking();
             return;
         }

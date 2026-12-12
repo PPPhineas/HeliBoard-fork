@@ -13,6 +13,10 @@
     android:background="@android:color/transparent"
     style="?attr/clipboardHistoryViewStyle">
 
+    <TextView android:id="@+id/clipboard_recent_title" android:layout_width="match_parent"
+        android:layout_height="28dp" android:gravity="center_vertical" android:paddingStart="12dp"
+        android:textSize="13sp" />
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
@@ -33,10 +37,5 @@
             android:orientation="vertical"/>
 
     </FrameLayout>
-
-    <helium314.keyboard.keyboard.MainKeyboardView
-        android:id="@+id/bottom_row_keyboard"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
 
 </helium314.keyboard.keyboard.clipboard.ClipboardHistoryView>

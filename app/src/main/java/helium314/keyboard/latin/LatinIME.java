@@ -631,7 +631,7 @@ public class LatinIME extends InputMethodService implements
     public void onUpdateMainDictionaryAvailability(final boolean isMainDictionaryAvailable) {
         final MainKeyboardView mainKeyboardView = mKeyboardSwitcher.getMainKeyboardView();
         if (mainKeyboardView != null) {
-            mainKeyboardView.setMainDictionaryAvailability(isMainDictionaryAvailable);
+            mainKeyboardView.setMainDictionaryAvailability(isMainDictionaryAvailable || isPinyinTextField());
         }
         if (mHandler.hasPendingWaitForDictionaryLoad()) {
             mHandler.cancelWaitForDictionaryLoad();
@@ -1013,7 +1013,7 @@ public class LatinIME extends InputMethodService implements
             }
         }
 
-        mainKeyboardView.setMainDictionaryAvailability(mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary());
+        mainKeyboardView.setMainDictionaryAvailability(isPinyinTextField() || mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary());
         mainKeyboardView.setKeyPreviewPopupEnabled(currentSettingsValues.mKeyPreviewPopupOn);
         mainKeyboardView.setSlidingKeyInputPreviewEnabled(currentSettingsValues.mSlidingKeyInputPreviewEnabled);
         mainKeyboardView.setGestureHandlingEnabledByUser(
@@ -1524,22 +1524,38 @@ public class LatinIME extends InputMethodService implements
         mKeyboardSwitcher.onEvent(event, getCurrentAutoCapsState(), getCurrentRecapitalizeState());
     }
 
+    private boolean isPinyinTextField() {
+        final SettingsValues values = mSettings.getCurrent();
+        return values != null && "zh".equals(values.mLocale.getLanguage()) && !values.mInputAttributes.mIsPasswordField
+                && (values.mInputAttributes.mInputType & android.text.InputType.TYPE_MASK_CLASS) == android.text.InputType.TYPE_CLASS_TEXT;
+    }
+
+    private boolean mPinyinGesture;
     public void onStartBatchInput() {
         mPinyin.finish(mInputLogic.mConnection);
+        mPinyinGesture = isPinyinTextField() && mSuggestionStripView != null;
+        if (mPinyinGesture) return;
         mInputLogic.onStartBatchInput(mSettings.getCurrent(), mKeyboardSwitcher, mHandler);
         mGestureConsumer.onGestureStarted(mRichImm.getCurrentSubtypeLocale(), mKeyboardSwitcher.getKeyboard());
     }
 
     public void onUpdateBatchInput(final InputPointers batchPointers) {
-        mInputLogic.onUpdateBatchInput(batchPointers);
+        if (!mPinyinGesture) mInputLogic.onUpdateBatchInput(batchPointers);
     }
 
     public void onEndBatchInput(final InputPointers batchPointers) {
+        if (mPinyinGesture) {
+            mPinyinGesture = false;
+            if (isPinyinTextField() && mKeyboardSwitcher.getKeyboard() != null && mSuggestionStripView != null)
+                mPinyin.glide(batchPointers, mKeyboardSwitcher.getKeyboard(), mInputLogic.mConnection, mSuggestionStripView, this::setNeutralSuggestionStrip);
+            return;
+        }
         mInputLogic.onEndBatchInput(batchPointers);
         mGestureConsumer.onGestureCompleted(batchPointers);
     }
 
     public void onCancelBatchInput() {
+        if (mPinyinGesture) { mPinyinGesture = false; return; }
         mInputLogic.onCancelBatchInput(mHandler);
         mGestureConsumer.onGestureCanceled();
     }

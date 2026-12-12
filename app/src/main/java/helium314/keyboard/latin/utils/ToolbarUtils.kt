@@ -126,15 +126,17 @@ enum class ToolbarMode {
 
 val toolbarKeyStrings = entries.associateWithTo(EnumMap(ToolbarKey::class.java)) { it.toString().lowercase(Locale.US) }
 
+private val retiredKeys = setOf(VOICE, TRANSLATE, ONE_HANDED)
+
 val defaultToolbarPref by lazy {
-    val default = listOf(CLIPBOARD, TRANSLATE, SETTINGS, VOICE)
-    val others = entries.filterNot { it in default || it == CLOSE_HISTORY }
+    val default = listOf(CLIPBOARD, EMOJI, SETTINGS)
+    val others = entries.filterNot { it in retiredKeys || it in default || it == CLOSE_HISTORY }
     default.joinToString(Separators.ENTRY) { it.name + Separators.KV + true } + Separators.ENTRY +
             others.joinToString(Separators.ENTRY) { it.name + Separators.KV + false }
 }
 
-val defaultPinnedToolbarPref = entries.filterNot { it == CLOSE_HISTORY }.joinToString(Separators.ENTRY) {
-    it.name + Separators.KV + (it == VOICE)
+val defaultPinnedToolbarPref = entries.filterNot { it in retiredKeys || it == CLOSE_HISTORY }.joinToString(Separators.ENTRY) {
+    it.name + Separators.KV + (it == EMOJI)
 }
 
 val defaultClipboardToolbarPref by lazy {
@@ -173,8 +175,10 @@ private fun upgradeToolbarPref(prefs: SharedPreferences, pref: String, default: 
 }
 
 fun getEnabledToolbarKeys(prefs: SharedPreferences) = getEnabledToolbarKeys(prefs, Settings.PREF_TOOLBAR_KEYS, defaultToolbarPref)
+    .filterNot { it == ONE_HANDED || it == TRANSLATE }.map { if (it == VOICE) EMOJI else it }.distinct()
 
 fun getPinnedToolbarKeys(prefs: SharedPreferences) = getEnabledToolbarKeys(prefs, Settings.PREF_PINNED_TOOLBAR_KEYS, defaultPinnedToolbarPref)
+    .filterNot { it == ONE_HANDED || it == TRANSLATE }.map { if (it == VOICE) EMOJI else it }.distinct()
 
 fun getEnabledClipboardToolbarKeys(prefs: SharedPreferences) = getEnabledToolbarKeys(prefs, Settings.PREF_CLIPBOARD_TOOLBAR_KEYS, defaultClipboardToolbarPref)
 

@@ -38,7 +38,7 @@ fun ReorderSwitchPreference(setting: Setting, default: String) {
         val items = prefs.getString(setting.key, default)!!.split(Separators.ENTRY).map {
             val both = it.split(Separators.KV)
             KeyAndState(both.first(), both.last().toBoolean())
-        }
+        }.filterNot { it.name in setOf("TRANSLATE", "VOICE", "ONE_HANDED") }
         ReorderDialog(
             onConfirmed = { reorderedItems ->
                 val value = reorderedItems.joinToString(Separators.ENTRY) { it.name + Separators.KV + it.state }

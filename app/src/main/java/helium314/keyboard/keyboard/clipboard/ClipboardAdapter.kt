@@ -25,6 +25,7 @@ class ClipboardAdapter(
 
     var clipboardHistoryManager: ClipboardHistoryManager? = null
 
+    var selectedIds: Set<Long> = emptySet()
     var pinnedIconResId = 0
     var itemBackgroundId = 0
     var itemTypeFace: Typeface? = null
@@ -69,7 +70,7 @@ class ClipboardAdapter(
             contentTextView = view.findViewById<TextView>(R.id.clipboard_entry_text_content).apply {
                 typeface = itemTypeFace
                 setTextColor(itemTextColor)
-                setTextSize(TypedValue.COMPLEX_UNIT_PX, itemTextSize)
+                textSize = 15f
             }
             contentImageView = view.findViewById(R.id.clipboard_entry_image_content)
             clipboardLayoutParams.setItemProperties(view)
@@ -80,6 +81,11 @@ class ClipboardAdapter(
         fun setContent(historyEntry: ClipboardHistoryEntry?) {
             if (historyEntry == null) return
             itemView.tag = historyEntry.id
+            val colors = Settings.getValues().mColors
+            itemView.background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 9 * itemView.resources.displayMetrics.density
+                setColor(colors.get(if (historyEntry.id in selectedIds) ColorType.FUNCTIONAL_KEY_BACKGROUND else ColorType.KEY_BACKGROUND))
+            }
             if (historyEntry.filename != null) {
                 historyEntry.setImageAndDescription(contentImageView, contentTextView)
             } else {

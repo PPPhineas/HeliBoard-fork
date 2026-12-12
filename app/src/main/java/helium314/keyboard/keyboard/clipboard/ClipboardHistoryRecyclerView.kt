@@ -29,7 +29,6 @@ class ClipboardHistoryRecyclerView @JvmOverloads constructor(
         }
         override fun onSwiped(viewHolder: ViewHolder, dir: Int) {
             historyManager?.removeEntry(viewHolder.absoluteAdapterPosition)
-            adapter?.notifyItemRemoved(viewHolder.absoluteAdapterPosition)
         }
     }).attachToRecyclerView(this)
 

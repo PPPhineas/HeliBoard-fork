@@ -1,13 +1,11 @@
 <resources>
     <string name="voice_hold_listening">Listening… release space to finish\nSlide left to discard</string>
-    <string name="panel_media_ready">File selected. Open Stickers or GIF on the keyboard and tap Insert selected file.</string>
-    <string name="panel_media_failed">Could not open this file</string>
     <string name="keyboard_tools">Keyboard tools</string>
     <string name="close_keyboard_tools">Close keyboard tools</string>
     <string name="board_settings_title">HeliBoard settings</string>
     <string name="board_theme">Theme</string>
     <string name="board_voice">Voice typing</string>
-    <string name="panel_emoji_media">Emoji, stickers and GIFs</string>
+    <string name="panel_emoji_media">Emoji</string>
     <string name="translate">Translate</string>
     <string name="select_to_translate">Select text to translate</string>
     <string name="no_translator">No translation app is available</string>

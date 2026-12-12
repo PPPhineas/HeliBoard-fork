@@ -712,18 +712,20 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
             drawLanguageToggle(key, canvas);
             return;
         }
-        super.onDrawKeyTopVisuals(key, canvas, paint, params);
         final int code = key.getCode();
-        if (code == Constants.CODE_SPACE && getKeyboard().mId.getElement().isAlphabet()) {
-            // If input language are explicitly selected.
-            if (mLanguageOnSpacebarFormatType != LanguageOnSpacebarUtils.FORMAT_TYPE_NONE) {
-                drawLanguageOnSpacebar(key, canvas, paint);
+        if (code == Constants.CODE_SPACE && key.getDrawWidth() > key.getHeight() * 1.5f) {
+            float unit = Math.min(key.getHeight() / 16f, getResources().getDisplayMetrics().density * 2f);
+            float cx = key.getDrawWidth() / 2f, cy = key.getHeight() / 2f;
+            mTogglePaint.setColor(mLanguageOnSpacebarTextColor);
+            for (int i = -3; i <= 3; i++) {
+                float x = cx + i * unit * 2.2f;
+                float h = unit * (4 - Math.abs(i));
+                canvas.drawRoundRect(x - unit * .64f, cy - h, x + unit * .64f, cy + h, unit, unit, mTogglePaint);
             }
-            // Whether space key needs to show the "..." popup hint for special purposes
-            if (key.isLongPressEnabled() && mHasMultipleEnabledIMEsOrSubtypes) {
-                drawKeyPopupHint(key, canvas, paint, params);
-            }
-        } else if (code == KeyCode.LANGUAGE_SWITCH) {
+            return;
+        }
+        super.onDrawKeyTopVisuals(key, canvas, paint, params);
+        if (code == KeyCode.LANGUAGE_SWITCH) {
             drawKeyPopupHint(key, canvas, paint, params);
         }
     }

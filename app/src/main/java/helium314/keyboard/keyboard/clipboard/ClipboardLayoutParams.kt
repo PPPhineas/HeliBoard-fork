@@ -42,7 +42,7 @@ class ClipboardLayoutParams(ctx: Context) {
 
     fun setListProperties(recycler: RecyclerView) {
         (recycler.layoutParams as FrameLayout.LayoutParams).apply {
-            height = listHeight
+            height = ResourceUtils.getSecondaryKeyboardHeight(recycler.resources, Settings.getValues()) - (28 * recycler.resources.displayMetrics.density).toInt()
             recycler.layoutParams = this
         }
     }

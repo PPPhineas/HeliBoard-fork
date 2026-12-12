@@ -1,13 +1,11 @@
 <resources>
     <string name="voice_hold_listening">正在听，松开输入\n滑向左侧「撤回」可取消</string>
-    <string name="panel_media_ready">已选择。再次打开键盘的贴纸或 GIF 菜单，点「插入已选文件」。</string>
-    <string name="panel_media_failed">无法使用此文件</string>
     <string name="keyboard_tools">键盘工具</string>
     <string name="close_keyboard_tools">关闭键盘工具</string>
     <string name="board_settings_title">HeliBoard 设置</string>
     <string name="board_theme">主题</string>
     <string name="board_voice">语音输入</string>
-    <string name="panel_emoji_media">表情符号、贴纸和 GIF</string>
+    <string name="panel_emoji_media">表情符号</string>
     <string name="translate">翻译</string>
     <string name="select_to_translate">请先选中要翻译的文字</string>
     <string name="no_translator">设备上没有可处理翻译的应用</string>

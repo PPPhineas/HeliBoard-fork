@@ -20,6 +20,39 @@ class PinyinInput {
     private var lexicon: PinyinLexicon? = null
     val active get() = spelling.isNotEmpty()
 
+    fun glide(pointers: helium314.keyboard.latin.common.InputPointers, keyboard: helium314.keyboard.keyboard.Keyboard,
+              connection: RichInputConnection, strip: SuggestionStripView, onDone: Runnable) {
+        if (pointers.pointerSize < 2) return
+        val centers = keyboard.sortedKeys.mapNotNull { key ->
+            val letter = key.code.toChar().lowercaseChar()
+            if (letter !in 'a'..'z') null else letter to android.graphics.PointF(
+                key.x + key.width / 2f, key.y + key.height / 2f)
+        }.toMap()
+        val path = List(pointers.pointerSize) { i -> android.graphics.PointF(
+            pointers.xCoordinates[i].toFloat(), pointers.yCoordinates[i].toFloat()) }
+        val observed = helium314.keyboard.latin.sampleTrace(path, 24)
+        fun distance(a: android.graphics.PointF, b: android.graphics.PointF): Float {
+            val x = a.x - b.x
+            val y = a.y - b.y
+            return x*x + y*y
+        }
+        val initial = centers.minByOrNull { distance(it.value, path.first()) }?.key ?: return
+        val last = centers.minByOrNull { distance(it.value, path.last()) }?.key ?: return
+        val assets = strip.context.applicationContext.assets
+        val dict = lexicon ?: PinyinLexicon { assets.open("pinyin/$it.tsv") }.also { lexicon = it }
+        val ranked = dict.glideSpellings(initial).asSequence()
+            .filter { it.length >= 2 && it.last() == last && it.all(centers::containsKey) }
+            .map { word ->
+                val expected = helium314.keyboard.latin.sampleTrace(word.map(centers::getValue), observed.size)
+                word to observed.indices.sumOf { distance(observed[it], expected[it]).toDouble() }
+            }.sortedBy { it.second }.take(4).map { it.first }.toList()
+        spelling = ranked.firstOrNull() ?: return
+        val alternatives = ranked.drop(1).mapNotNull { other ->
+            dict.candidates(other).firstOrNull { it.consumed == other.length }?.let { PinyinChoice(it.text, spelling.length) }
+        }
+        update(connection, strip, onDone, alternatives)
+    }
+
     fun reset() {
         spelling = ""
         choices = emptyList()
@@ -82,10 +115,12 @@ class PinyinInput {
         }
     }
 
-    private fun update(connection: RichInputConnection, strip: SuggestionStripView, onDone: Runnable) {
+    private fun update(connection: RichInputConnection, strip: SuggestionStripView, onDone: Runnable,
+                       alternatives: List<PinyinChoice> = emptyList()) {
         val assets = strip.context.applicationContext.assets
         val dict = lexicon ?: PinyinLexicon { assets.open("pinyin/$it.tsv") }.also { lexicon = it }
-        choices = dict.candidates(spelling)
+        val matches = dict.candidates(spelling)
+        choices = (matches.take(3) + alternatives + matches.drop(3)).distinctBy { it.text }
         connection.setComposingText(spelling, 1)
         val context = strip.context
         val scroll = HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false }
@@ -110,4 +145,3 @@ class PinyinInput {
         strip.setToolbarVisibility(false)
     }
 }
-

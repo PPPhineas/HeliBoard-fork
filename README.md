@@ -1,6 +1,6 @@
 # HeliBoard Voice
 
-HeliBoard Voice 是基于 HeliBoard 4.0 的 Android 输入法，定制代码在 `material3-asr` 分支。键盘采用 Gboard 风格的圆角键帽和工具栏，支持离线中文全拼、英文输入和可选的 DeepSeek 语音转写。
+HeliBoard Voice 是基于 HeliBoard 4.0 的 Android 输入法，定制代码在 `material3-asr` 分支。键盘采用 Gboard 风格的圆角键帽和工具栏，支持离线中文全拼、拼音滑行、中文手写、英文输入和可选的 DeepSeek 语音转写。
 
 ## 构建和安装
 
@@ -24,13 +24,16 @@ adb install -r app/build/outputs/apk/debugNoMinify/HeliBoard_4.0-debugNoMinify.a
 
 - **中文全拼**：点底行「中/英」切到「中」，逐键输入 `nihao`，按空格即可选中首个候选「你好」。APK 内置 65,105 条拼音词条，离线可用。[拼音词库](app/src/main/assets/pinyin)
 - **英文**：切到「英」即可使用内置的美式英语词典。字母键帽始终显示大写，实际输入的大小写由 Shift 和自动大写设置决定。
-- **工具和符号**：点左上角四格按钮打开工具菜单，再点关闭按钮返回原键盘。中文布局的「符号 → 更多」可以按类别选符号。
+- **拼音滑行**：切到「中」，沿 N → I → H → A → O 滑动一次，再点候选「你好」。键盘用本地拼音词库匹配轨迹；生僻拼写或不在词库中的词可改用逐键输入。
+- **中文手写**：打开四格菜单，点「中文手写」，按笔顺一次写一个字，再点上方候选上屏。识别在设备上完成，支持撤一笔和清空。[笔画数据来源](app/src/main/assets/handwriting/NOTICE)
+- **工具和符号**：点左上角四格按钮打开工具菜单，再点关闭按钮返回原键盘。中文布局的「符号 → 更多」可以按类别选符号。锁形图标控制选完符号后是否留在面板。菜单中的「切换输入法」打开系统选择器。
+- **剪贴板**：建议栏可直接打开剪贴板或表情。剪贴板右上角的开关控制历史记录，铅笔按钮进入多选，可固定条目或删除未固定的条目。
 
 ### 启用英文滑行输入
 
 1. 下载与手机 CPU 架构匹配的 `libjni_latinimegoogle.so`。不确定架构时，运行 `adb shell getprop ro.product.cpu.abi` 查看。该闭源库需要单独安装。[滑行库下载（按架构）](https://github.com/erkserkserks/openboard/tree/46fdf2b550035ca69299ce312fa158e7ade36967/app/src/main/jniLibs)
 2. 在 HeliBoard 设置中搜索「加载滑行输入库」，选中下载的文件。重新调出键盘，在设置里确认「启用滑行输入」已打开。
-3. 切到「英」，从单词首字母依次滑过其余字母后抬手。已在 ARM64 手机上验证两种手势：从 **T** 滑到 **O** 输入 `to`，沿 **H → E → L → O** 连续滑动输入 `hello`。本分支的中文拼音目前只支持逐键输入。
+3. 切到「英」，从单词首字母依次滑过其余字母后抬手。已在 ARM64 手机上验证两种手势：从 **T** 滑到 **O** 输入 `to`，沿 **H → E → L → O** 连续滑动输入 `hello`。中文滑行使用分支自带的拼音识别逻辑。
 
 ## DeepSeek 语音输入
 
@@ -38,7 +41,7 @@ adb install -r app/build/outputs/apk/debugNoMinify/HeliBoard_4.0-debugNoMinify.a
 
 | 操作 | 录音和转写行为 |
 | --- | --- |
-| 点麦克风 | 点「完成」提交录音，录满 120 秒也会自动提交。录音期间点「取消」可丢弃本次录音。 |
+| 横滑空格 | 手指落在声纹图标所在的空格键后直接左右滑动，即可移动光标。 |
 | 长按空格 | 按住说话，松开提交。要丢弃录音，滑到左侧「撤回」区再松手。 |
 | 撤销已插入的文字 | 转写文字插入后，出现「撤销」时点按即可撤销本次插入。 |
 
@@ -46,6 +49,6 @@ adb install -r app/build/outputs/apk/debugNoMinify/HeliBoard_4.0-debugNoMinify.a
 
 ## 来源与许可
 
-本项目沿用 HeliBoard 的 GPL-3.0 许可，保留 OpenBoard 和 AOSP Keyboard 的贡献。中文词库由 AOSP PinyinIME 词表转换而来，采用 Apache-2.0 许可。上游图标采用 CC BY-SA 4.0 许可。[项目许可](LICENSE) · [拼音词库许可](app/src/main/assets/pinyin/LICENSE) · [图标许可](LICENSE-CC-BY-SA-4.0)
+本项目沿用 HeliBoard 的 GPL-3.0 许可，保留 OpenBoard 和 AOSP Keyboard 的贡献。中文词库由 AOSP PinyinIME 词表转换而来，采用 Apache-2.0 许可。上游图标采用 CC BY-SA 4.0 许可。[项目许可](LICENSE) · [拼音词库许可](app/src/main/assets/pinyin/LICENSE) · [图标许可](LICENSE-CC-BY-SA-4.0) · [手写笔画模板许可](app/src/main/assets/handwriting/LICENSE)
 
 自定义键盘布局、参与开发或查找上游功能说明，可查阅以下文档。[布局文档](layouts.md) · [贡献指南](CONTRIBUTING.md) · [上游 HeliBoard Wiki](https://github.com/HeliBorg/HeliBoard/wiki)

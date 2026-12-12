@@ -8,13 +8,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.core.content.edit
-import androidx.core.view.inputmethod.EditorInfoCompat
-import androidx.core.view.inputmethod.InputConnectionCompat
-import androidx.core.view.inputmethod.InputContentInfoCompat
-import android.content.ClipDescription
-import android.net.Uri
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.settings.Settings
@@ -127,14 +121,17 @@ class KeyboardToolPanel(private val ime: LatinIME) {
             button(label(zh, en), icon = icon, pill = true, action = act)
         if (!second) {
             line(tile("主题", "Theme", R.drawable.ic_settings_appearance) { settings(SettingsDestination.Appearance) },
-                tile("贴纸", "Stickers", R.drawable.ic_panel_sticker) { media(anchor, false) })
-            line(tile("GIF", "GIF", R.drawable.ic_panel_gif) { media(anchor, true) },
+                tile("切换输入法", "Switch keyboard", R.drawable.ic_settings_languages) {
+                    close()
+                    (ime.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showInputMethodPicker()
+                })
+            line(tile("中文手写", "Chinese handwriting", R.drawable.ic_edit) { handwriting(anchor) },
                 tile("表情符号", "Emoji", R.drawable.ic_emoji_smileys_emotion) { close(); send(KeyCode.EMOJI) })
-            line(tile("单手", "One-handed", R.drawable.sym_keyboard_start_onehanded_rounded) { close(); send(KeyCode.TOGGLE_ONE_HANDED_MODE) },
+            line(tile("剪贴板", "Clipboard", R.drawable.sym_keyboard_clipboard_rounded) { close(); send(KeyCode.CLIPBOARD) },
                 tile("文本编辑", "Text editing", R.drawable.ic_panel_edit_text) { editing(anchor) })
         } else {
             line(tile("符号", "Symbols", R.drawable.ic_emoji_symbols_rounded) { symbols(anchor) },
-                tile("剪贴板", "Clipboard", R.drawable.sym_keyboard_clipboard_rounded) { close(); send(KeyCode.CLIPBOARD) })
+                tile("设置", "Settings", R.drawable.ic_settings_preferences) { settings(SettingsDestination.Preferences) })
             line(tile("数字键盘", "Number pad", R.drawable.ic_settings_default) { close(); send(KeyCode.NUMPAD) },
                 tile("语言", "Languages", R.drawable.ic_settings_languages) { settings(SettingsDestination.Languages) })
             line(tile("工具栏设置", "Toolbar settings", R.drawable.ic_settings_toolbar) { settings(SettingsDestination.Toolbar) },
@@ -160,6 +157,11 @@ class KeyboardToolPanel(private val ime: LatinIME) {
         }
         footer.addView(edit, FrameLayout.LayoutParams(dp(60), dp(26), Gravity.END or Gravity.CENTER_VERTICAL))
         content.addView(footer, -1, dp(32))
+    }
+
+    private fun handwriting(anchor: View) {
+        val content = show(anchor) ?: return
+        content.addView(HandwritingPad(ime, ime::onTextInput, { close() }), -1, -1)
     }
 
     private fun editing(anchor: View) {
@@ -213,33 +215,17 @@ class KeyboardToolPanel(private val ime: LatinIME) {
         }) }
         content.addView(row().apply {
             cell(button(label("返回", "Back")) { close() })
-            cell(button(if (locked) label("已锁定", "Locked") else label("单次", "Once"), locked) { locked = !locked; drawSymbols(anchor) })
+            cell(android.widget.ImageButton(ime).apply {
+                setImageResource(if (locked) R.drawable.ic_symbol_lock else R.drawable.ic_symbol_unlock)
+                setColorFilter(colors.get(ColorType.KEY_TEXT))
+                setBackgroundColor(colors.get(if (locked) ColorType.FUNCTIONAL_KEY_BACKGROUND else ColorType.KEY_BACKGROUND))
+                contentDescription = if (locked) label("已锁定", "Locked") else label("单次", "Once")
+                setOnClickListener { locked = !locked; drawSymbols(anchor) }
+            })
             cell(button("▲") { if (page > 0) { page--; drawSymbols(anchor) } }.apply { isEnabled = page > 0; alpha = if (isEnabled) 1f else .45f })
             cell(button("▼") { if (page + 1 < pages) { page++; drawSymbols(anchor) } }.apply { isEnabled = page + 1 < pages; alpha = if (isEnabled) 1f else .45f })
             cell(button("⌫") { send(KeyCode.DELETE) })
         }, -1, dp(39))
     }
 
-    private fun media(anchor: View, gif: Boolean) {
-        val content = show(anchor) ?: return
-        val type = if (gif) "image/gif" else "image/*"
-        val uri = PanelMediaPicker.selected(ime, gif)
-        content.cell(button(label("从设备选择", "Choose from device") + if (gif) " GIF" else label("贴纸", " sticker")) {
-            close()
-            PanelMediaPicker.open(ime, gif)
-        })
-        if (uri != null) content.cell(button(label("插入已选文件", "Insert selected file")) {
-            val editor = ime.currentInputEditorInfo
-            val mime = runCatching { ime.contentResolver.getType(uri) }.getOrNull()
-            val connection = ime.currentInputConnection
-            val ok = editor != null && connection != null && mime != null && ClipDescription.compareMimeTypes(mime, type)
-                && EditorInfoCompat.getContentMimeTypes(editor).any { ClipDescription.compareMimeTypes(mime, it) }
-                && runCatching { InputConnectionCompat.commitContent(connection, editor,
-                    InputContentInfoCompat(uri, ClipDescription("Media", arrayOf(mime)), null),
-                    InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null) }.getOrDefault(false)
-            if (ok) close() else Toast.makeText(ime, label("此输入框无法插入该图片", "This field cannot insert this image"), Toast.LENGTH_SHORT).show()
-        })
-        content.addView(button(label("返回", "Back")) { menu(anchor, false) }, -1, dp(38))
-    }
 }
-

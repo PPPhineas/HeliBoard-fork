@@ -46,6 +46,8 @@ internal class PinyinLexicon(private val open: (Char) -> InputStream) {
         }
     }
 
+    fun glideSpellings(initial: Char): Set<String> = bucket(initial).words.keys
+
     fun candidates(raw: String): List<PinyinChoice> {
         val input = raw.trimEnd('\'')
         if (input.isEmpty()) return emptyList()
