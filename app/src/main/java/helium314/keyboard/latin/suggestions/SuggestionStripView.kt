@@ -365,7 +365,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     }
 
     fun canRefreshClipboardSuggestion() = !toolsExpanded && !externalCandidates &&
-        (!isExternalSuggestionVisible || suggestionsStrip.findViewById<View>(R.id.clipboard_suggestion_text) != null)
+        (!isExternalSuggestionVisible || suggestionsStrip.findViewById<View>(R.id.clipboard_paste_suggestion) != null)
 
     fun setExternalSuggestionView(view: View?, addCloseButton: Boolean) {
         clear()

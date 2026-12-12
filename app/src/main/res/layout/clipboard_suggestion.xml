@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/clipboard_paste_suggestion"
     android:orientation="horizontal"
     android:background="@drawable/clipboard_suggestion_background"
     android:gravity="center"

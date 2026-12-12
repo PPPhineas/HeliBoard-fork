@@ -3,19 +3,52 @@ package helium314.keyboard.keyboard.clipboard
 
 import android.app.Application
 import android.database.MatrixCursor
+import android.graphics.Bitmap
+import android.graphics.RectF
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import android.view.LayoutInflater
+import android.view.View.MeasureSpec
+import android.widget.LinearLayout
 import helium314.keyboard.latin.ClipboardHistoryEntry
 import helium314.keyboard.latin.R
+import helium314.keyboard.latin.databinding.ClipboardImageSuggestionBinding
+import helium314.keyboard.latin.utils.dpToPx
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class RecentScreenshotsTest {
+    @Test fun compactSuggestionFitsPortraitLandscapeAndLongScreenshots() {
+        val context = RuntimeEnvironment.getApplication()
+        val strip = LinearLayout(context)
+        val binding = ClipboardImageSuggestionBinding.inflate(LayoutInflater.from(context), strip, true)
+        val preview = binding.clipboardPreview
+        for ((width, height) in listOf(240 to 480, 480 to 240, 240 to 1440)) {
+            preview.setImageBitmap(Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888))
+            for (barHeight in listOf(44, 22)) {
+                strip.measure(MeasureSpec.makeMeasureSpec(320.dpToPx(context.resources), MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(barHeight.dpToPx(context.resources), MeasureSpec.EXACTLY))
+                strip.layout(0, 0, strip.measuredWidth, strip.measuredHeight)
+                val rendered = RectF(preview.drawable.bounds)
+                preview.imageMatrix.mapRect(rendered)
+                assertTrue(rendered.width() > 0 && rendered.height() > 0)
+                assertEquals(width.toFloat() / height, rendered.width() / rendered.height(), 0.01f)
+                assertTrue(rendered.left >= -0.01f && rendered.right <= preview.width + 0.01f)
+                assertTrue(rendered.top >= -0.01f && rendered.bottom <= preview.height + 0.01f)
+                assertTrue(preview.width <= 40.dpToPx(context.resources))
+                assertTrue(preview.height <= minOf(barHeight, 28).dpToPx(context.resources))
+                assertEquals(48.dpToPx(context.resources), binding.root.width)
+            }
+        }
+    }
+
     @Test fun screenshotSuggestionRequiresAMatchingImageTypeAndANonPasswordField() {
         val editor = android.view.inputmethod.EditorInfo().apply { inputType = android.text.InputType.TYPE_CLASS_TEXT }
         fun accept(vararg mime: String) = androidx.core.view.inputmethod.EditorInfoCompat.setContentMimeTypes(editor, arrayOf(*mime))
